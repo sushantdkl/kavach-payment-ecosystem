@@ -7,7 +7,7 @@ never calculated here, because percentiles of different pods cannot be averaged.
 
 import time
 import uuid
-from collections import deque
+from collections import Counter, deque
 from itertools import count
 
 from . import metrics
@@ -24,12 +24,12 @@ class RequestMeter:
     def __init__(self, service: str, pod: str, capacity: int) -> None:
         self.service, self.pod = service, pod
         self.started_id = uuid.uuid4().hex  # changes on restart, so a reader sees counters reset
-        self.arrivals = 0
+        self.arrivals: Counter[str] = Counter()  # by endpoint
         self._number = count(1)
         self._recent: deque[tuple] = deque(maxlen=capacity)
 
     def arrived(self, method: str, route: str) -> int:
-        self.arrivals += 1
+        self.arrivals[f"{method} {route}"] += 1
         metrics.ARRIVED.labels(method, route).inc()
         metrics.IN_FLIGHT.inc()
         return time.perf_counter_ns()  # cannot go backwards, unlike the wall clock
@@ -59,7 +59,7 @@ class RequestMeter:
             "pod": self.pod,
             "started_id": self.started_id,
             "now_ms": time.time_ns() // 1_000_000,
-            "arrivals": self.arrivals,
+            "arrivals": self.arrivals.copy(),
             "lost": lost,
             "last": page[-1][0] if page else after,
             "more": len(newer) > limit,

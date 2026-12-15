@@ -40,7 +40,7 @@ def test_reading_continues_where_it_stopped_and_reports_loss():
     for _ in range(9):
         use(meter)
     later = meter.since(3)  # 4..12 were made, only 8..12 are still held
-    assert (later["lost"], later["last"], later["arrivals"]) == (4, 12, 12)
+    assert (later["lost"], later["last"], later["arrivals"]) == (4, 12, {"GET /x": 12})
 
 
 def test_outcomes():

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Empty, Notice, PageTitle, Panel } from "@/components/ui/panel";
 import { Table } from "@/components/ui/table";
 import { nameOf } from "@/features/kavach/parts";
-import { onDayAtTime, words } from "@/lib/format";
+import { details, onDayAtTime, words } from "@/lib/format";
 import { see } from "@/services/kavach-api";
 import type { Happening } from "@/types/kavach";
 
@@ -27,7 +27,7 @@ export default async function EventsPage() {
                 { name: "Who", cell: (e) => (/^[0-9a-f-]{36}$/.test(e.actor) ? <span className="font-mono text-[12px]">{e.actor}</span> : words(e.actor)) },
                 { name: "What", cell: (e) => <span className="font-semibold">{words(e.action)}</span> },
                 { name: "Service", cell: (e) => (e.service ? nameOf(e.service) : "–") },
-                { name: "Details", cell: (e) => <code className="font-mono text-[12px] break-all">{JSON.stringify(e.detail)}</code> },
+                { name: "Details", cell: (e) => <span className="text-[13px] break-words">{details(e.detail)}</span> },
               ]}
             />
           ) : (

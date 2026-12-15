@@ -1,4 +1,4 @@
-// First-time setup on a new computer: npm install && npm run setup
+// First-time setup on a new computer: npm install && npm run setup. Needs Docker, uv and Node.js.
 // Safe to run again: it keeps existing data, keys and passwords.
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -29,10 +29,14 @@ function keep(file, name, make) {
 
 const env = "backend/.env";
 if (!existsSync(env)) {
-  copyFileSync("backend/.env.example", env);
-  console.log(`Created ${env}. Put your PostgreSQL user and password in it, then run this again.`);
-  process.exit(1);
+  // PostgreSQL runs in Docker, with a password made here. An existing backend/.env is never
+  // changed, so a PostgreSQL of your own also works: write its address there.
+  if (!existsSync(".env")) copyFileSync(".env.example", ".env");
+  keep(".env", "POSTGRES_PASSWORD", () => randomBytes(24).toString("hex"));
+  const text = read("backend/.env.example").replace("PASSWORD@", `${value(".env", "POSTGRES_PASSWORD")}@`);
+  writeFileSync(env, text);
 }
+if (value(env, "ADMIN_DATABASE_URL").includes(":5433/")) run("docker compose up -d --wait postgres");
 const owner = { env: { ADMIN_DATABASE_URL: value(env, "ADMIN_DATABASE_URL") } };
 const backend = "uv run --directory backend python -m kavach_pay";
 

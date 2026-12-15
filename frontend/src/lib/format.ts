@@ -1,3 +1,5 @@
+import { rupees } from "./money";
+
 const zone = { timeZone: "Asia/Kathmandu" } as const;
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", ...zone });
 const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", ...zone });
@@ -30,3 +32,9 @@ export function browser(agent: string): string {
   const system = /Windows/.test(agent) ? "Windows" : /Android/.test(agent) ? "Android" : /iPhone|iPad/.test(agent) ? "iOS" : /Mac OS/.test(agent) ? "macOS" : /Linux/.test(agent) ? "Linux" : "";
   return system ? `${name} on ${system}` : name;
 }
+
+/** Details of a recorded action as plain text. Amounts are stored in paisa. */
+export const details = (d: Record<string, unknown>): string =>
+  Object.entries(d)
+    .map(([name, v]) => `${words(name)}: ${name === "amount" && typeof v === "number" ? `Rs. ${rupees(v)}` : typeof v === "object" ? JSON.stringify(v) : v}`)
+    .join(", ") || "–";

@@ -16,6 +16,7 @@ import contextlib
 import logging
 import os
 import random
+import signal
 import sys
 from pathlib import Path
 
@@ -131,6 +132,9 @@ COMMANDS = {
 
 
 async def run(commands: list[str]) -> None:
+    # Kubernetes asks before it stops a pod. The run in progress is then closed as interrupted.
+    if sys.platform != "win32":
+        asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, asyncio.current_task().cancel)
     disk = Path(os.environ.get("DISK", "/data"))
     people = People(load_password(disk), signers=1500, payers=200, shops=10)
     pool = await connect(os.environ["DATABASE_URL"], "experiments")

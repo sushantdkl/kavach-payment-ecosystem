@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { Empty, PageTitle, Panel } from "@/components/ui/panel";
 import { More, Table } from "@/components/ui/table";
-import { onDayAtTime, words } from "@/lib/format";
+import { details, onDayAtTime, words } from "@/lib/format";
 import { load } from "@/services/payment-api";
 import type { AuditRow, Page } from "@/types/payment";
 
 export const metadata: Metadata = { title: "Audit log" };
-
-const detail = (d: Record<string, unknown>) => Object.entries(d).map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(", ");
 
 export default async function AuditPage({ searchParams }: PageProps<"/admin/audit">) {
   const { before } = await searchParams;
@@ -27,7 +25,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
               { name: "Who", cell: (r) => r.actor },
               { name: "What", cell: (r) => <span className="font-semibold">{words(r.action)}</span> },
               { name: "Subject", cell: (r) => <span className="font-mono text-[12px] break-all">{r.target}</span> },
-              { name: "Details", cell: (r) => <span className="text-[13px]">{detail(r.detail) || "–"}</span> },
+              { name: "Details", cell: (r) => <span className="text-[13px]">{details(r.detail)}</span> },
             ]}
           />
         ) : (

@@ -60,7 +60,7 @@ export function Details({ rows }: { rows: [string, ReactNode][] }) {
 
 export function Figures({ items }: { items: { label: string; value: ReactNode; note?: ReactNode }[] }) {
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-4">
+    <dl className={`grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border ${items.length > 2 ? "lg:grid-cols-4" : ""}`}>
       {items.map(({ label, value, note }) => (
         <div key={label} className="min-w-0 bg-surface p-5">
           <dt className="text-[13px] text-muted">{label}</dt>

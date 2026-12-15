@@ -76,7 +76,7 @@ export default async function ServicePage({ params, searchParams }: PageProps<"/
           <Panel>
             <div className="grid gap-x-10 gap-y-9 lg:grid-cols-2">
               <Chart title="Demand" unit="standard requests/s" times={times} shaded={planned} series={[{ name: "Measured", values: pick("demand") }, { name: "Forecast", values: times.map((t) => predicted.get(t) ?? null) }]} />
-              <Chart title="Pods" unit="count" times={times} series={[{ name: "Ready", values: pick("ready"), stepped: true }, { name: "Asked for", values: pick("wanted"), stepped: true }]} />
+              <Chart title="Pods" unit="count" whole times={times} series={[{ name: "Ready", values: pick("ready"), stepped: true }, { name: "Asked for", values: pick("wanted"), stepped: true }]} />
               <Chart title="Latency" unit="ms, over all pods" times={times} limit={{ name: "P95 objective", value: s.objective_ms }} series={[{ name: "P50", values: pick("p50_ms") }, { name: "P95", values: pick("p95_ms") }]} />
               <Chart title="Processor time" unit="cores, all pods" times={times} series={[{ name: "Cores", values: pick("cpu") }]} />
             </div>

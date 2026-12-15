@@ -10,6 +10,7 @@ type Props = {
   times: string[];
   series: Series[]; // at most two, so that each has a colour of its own
   limit?: { name: string; value: number };
+  whole?: boolean; // things that cannot be halved, such as pods
   shaded?: { name: string; values: boolean[] };
 };
 
@@ -18,13 +19,13 @@ const HEIGHT = 220;
 const PAD = { top: 12, right: 12, bottom: 26, left: 46 };
 
 /** 1, 2 or 5 times a power of ten, so that the axis shows clean numbers. */
-function step(most: number): number {
-  const raw = most / 4;
+function step(most: number, whole?: boolean): number {
+  const raw = whole ? Math.max(most / 4, 1) : most / 4;
   const power = 10 ** Math.floor(Math.log10(raw));
   return [1, 2, 5, 10].map((m) => m * power).find((s) => s >= raw) ?? raw;
 }
 
-export function Chart({ title, unit, times, series, limit, shaded }: Props) {
+export function Chart({ title, unit, times, series, limit, shaded, whole }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [at, setAt] = useState<number | null>(null);
@@ -42,7 +43,7 @@ export function Chart({ title, unit, times, series, limit, shaded }: Props) {
   const moment = (i: number) => stamps[i] ?? 0;
   const [first, last] = [moment(0), stamps.at(-1) ?? 0];
   const most = Math.max(...series.flatMap((s) => s.values.map((v) => v ?? 0)), limit?.value ?? 0, 1e-9);
-  const tick = step(most);
+  const tick = step(most, whole);
   const top = Math.ceil((most * 1.04) / tick) * tick;
   const x = (t: number) => PAD.left + ((t - first) / Math.max(last - first, 1)) * (width - PAD.left - PAD.right);
   const y = (v: number) => HEIGHT - PAD.bottom - (v / top) * (HEIGHT - PAD.top - PAD.bottom);
@@ -65,6 +66,15 @@ export function Chart({ title, unit, times, series, limit, shaded }: Props) {
     });
     return text;
   };
+
+  // Neighbouring moments form one area.
+  const areas: [number, number][] = [];
+  shaded?.values.forEach((on, i) => {
+    if (!on) return;
+    const before = areas.at(-1);
+    if (before && before[1] === i - 1) before[1] = i;
+    else areas.push([i, i]);
+  });
 
   const nearest = (px: number) => {
     let best = 0;
@@ -119,9 +129,9 @@ export function Chart({ title, unit, times, series, limit, shaded }: Props) {
               setAt(Math.min(Math.max((at ?? times.length - 1) + move, 0), times.length - 1));
             }}
           >
-            {shaded?.values.map(
-              (on, i) => on && i > 0 && <rect key={times[i]} x={x(moment(i - 1))} width={Math.max(x(moment(i)) - x(moment(i - 1)), 1)} y={PAD.top} height={HEIGHT - PAD.top - PAD.bottom} fill="var(--color-warn-soft)" />,
-            )}
+            {areas.map(([from, to]) => (
+              <rect key={from} x={x(moment(from))} width={Math.max(x(moment(to)) - x(moment(from)), 1)} y={PAD.top} height={HEIGHT - PAD.top - PAD.bottom} fill="var(--color-warn-soft)" />
+            ))}
             {Array.from({ length: Math.round(top / tick) + 1 }, (_, i) => i * tick).map((v) => (
               <g key={v}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(v)} y2={y(v)} stroke="var(--color-border)" />

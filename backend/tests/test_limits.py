@@ -1,9 +1,11 @@
 import asyncio
 
+from kavach_pay.application.use_cases.administration import Administration
+from kavach_pay.domain.errors import forbidden
 from kavach_pay.infrastructure.database.maintenance import clean_up
 from kavach_pay.infrastructure.database.repositories import Accounts
 
-from .conftest import login, register
+from .conftest import bearer, login, register
 
 WRONG = "not the right phrase"
 
@@ -103,6 +105,20 @@ async def test_slow_request_is_cut_off(start, monkeypatch):
     monkeypatch.setattr(Accounts, "by_email", stuck)
     reply = await login(api)
     assert reply.status_code == 503 and reply.json()["error"]["code"] == "timeout"
+
+
+async def test_only_the_whole_ledger_may_take_longer(start, monkeypatch):
+    api = await start(request_timeout_seconds=0.2)
+
+    async def slow(self, *_):
+        await asyncio.sleep(0.5)
+        raise forbidden("not_allowed", "You may not do this.")
+
+    monkeypatch.setattr(Administration, "reconcile", slow)
+    await register(api)
+    tokens = (await login(api)).json()
+    reply = await api.post("/v1/admin/reconciliations", headers=bearer(tokens))
+    assert reply.status_code == 403
 
 
 async def test_large_bodies_are_refused(api):

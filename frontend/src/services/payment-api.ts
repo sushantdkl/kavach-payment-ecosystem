@@ -22,6 +22,8 @@ type Options = {
   key?: string;
   address?: string;
   agent?: string;
+  /** For the few requests that may take longer than usual. */
+  seconds?: number;
 };
 
 /** Every call to the payment platform. It is made by this server, never by the browser. */
@@ -39,7 +41,7 @@ export async function request<T>(path: string, options: Options = {}): Promise<R
       headers: sent,
       body: options.body ? JSON.stringify(options.body) : undefined,
       cache: "no-store",
-      signal: AbortSignal.timeout(12_000),
+      signal: AbortSignal.timeout(1000 * (options.seconds ?? 12)),
     });
     if (reply.ok) return { ok: true, data: (reply.status === 204 ? undefined : await reply.json()) as T };
     const { error } = await reply.json();

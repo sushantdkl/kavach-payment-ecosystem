@@ -91,7 +91,9 @@ test("every page of every portal opens", async () => {
 test("the ledger adds up", async () => {
   await staff.goto("/admin/ledger");
   await staff.getByRole("button", { name: "Check the ledger now" }).click();
-  await expect(staff.getByRole("button", { name: "Check the ledger now" })).toBeEnabled();
+  // It reads every entry, so a large ledger takes a while.
+  await expect(staff.getByRole("button", { name: "Check the ledger now" })).toBeEnabled({ timeout: 50_000 });
+  await expect(staff.getByRole("alert").filter({ hasText: /./ })).toHaveCount(0);
   await staff.reload();
   await picture(staff, "admin-ledger-checked");
 });

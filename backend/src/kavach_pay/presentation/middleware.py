@@ -16,6 +16,9 @@ from ..application.context import request_id
 log = logging.getLogger("kavach_pay.request")
 SAFE_ID = re.compile(r"[A-Za-z0-9._-]{8,64}")
 METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
+# Reads every entry, so it takes longer as the ledger grows. Only staff may ask for it.
+WHOLE_LEDGER = ("POST", "/v1/admin/reconciliations")
+WHOLE_LEDGER_SECONDS = 120.0
 HEADERS = [
     (b"cache-control", b"no-store"),
     (b"x-content-type-options", b"nosniff"),
@@ -71,6 +74,8 @@ class RequestMiddleware:
         token = request_id.set(rid)
         route = self.routes.name(scope["path"])
         method = scope["method"] if scope["method"] in METHODS else "OTHER"
+        whole = (method, route) == WHOLE_LEDGER
+        longest = max(self.timeout_seconds, WHOLE_LEDGER_SECONDS) if whole else self.timeout_seconds
         started = self.meter.arrived(method, route)
         status = 0
 
@@ -106,7 +111,7 @@ class RequestMiddleware:
                 return
             self.in_flight += 1
             try:
-                async with asyncio.timeout(self.timeout_seconds):
+                async with asyncio.timeout(longest):
                     await self.app(scope, receive_limited, send_out)
             except TimeoutError:
                 if status:

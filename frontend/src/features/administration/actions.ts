@@ -8,8 +8,8 @@ export type StaffState = { message?: string };
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 
 /** The platform checks the role of the person again and writes every change to the audit log. */
-async function change(path: string, method: "PUT" | "POST", body: object | undefined, page: string): Promise<StaffState> {
-  const result = await call(path, { method, body });
+async function change(path: string, method: "PUT" | "POST", body: object | undefined, page: string, seconds?: number): Promise<StaffState> {
+  const result = await call(path, { method, body, seconds });
   if (!result.ok) return { message: result.problem.message };
   revalidatePath(page, "layout");
   return {};
@@ -31,5 +31,5 @@ export async function decideMerchant(_: StaffState, form: FormData) {
 }
 
 export async function reconcile() {
-  return change("/v1/admin/reconciliations", "POST", undefined, "/admin/ledger");
+  return change("/v1/admin/reconciliations", "POST", undefined, "/admin/ledger", 125);
 }

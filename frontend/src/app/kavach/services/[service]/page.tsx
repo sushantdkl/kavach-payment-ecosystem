@@ -79,6 +79,8 @@ export default async function ServicePage({ params, searchParams }: PageProps<"/
               <Chart title="Pods" unit="count" whole times={times} series={[{ name: "Ready", values: pick("ready"), stepped: true }, { name: "Asked for", values: pick("wanted"), stepped: true }]} />
               <Chart title="Latency" unit="ms, over all pods" times={times} limit={{ name: "P95 objective", value: s.objective_ms }} series={[{ name: "P50", values: pick("p50_ms") }, { name: "P95", values: pick("p95_ms") }]} />
               <Chart title="Processor time" unit="cores, all pods" times={times} series={[{ name: "Cores", values: pick("cpu") }]} />
+              <Chart title="Memory" unit="MiB, all pods" times={times} series={[{ name: "Memory", values: pick("memory").map((v) => (v === null ? null : v / 2 ** 20)) }]} />
+              <Chart title="How unusual" unit="score of the anomaly detector" times={times} shaded={{ name: "Reported as unusual", values: pick("unusual") }} series={[{ name: "Score", values: pick("anomaly") }]} />
             </div>
           </Panel>
         ) : (

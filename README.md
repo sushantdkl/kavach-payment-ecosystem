@@ -1,25 +1,72 @@
 # Kavach payment ecosystem
 
-A sandbox digital wallet and merchant payment platform, and **Kavach AI**, a separate system that learns
-from the platform's telemetry, forecasts demand and scales its services. Undergraduate research project by
-Sushant Dhakal (240005).
+A sandbox digital wallet and shop payment platform, and **Kavach AI**, a separate system that measures the platform,
+forecasts demand and scales its services on Kubernetes. Undergraduate research project by Sushant Dhakal (240005),
+Softwarica College with Coventry University.
 
-No real money, cards, banks or customers are involved, and none may be connected.
+**No real money, cards, banks or customers are involved, and none may be connected.**
 
-## Status
+## Folders
 
-See [docs/progress.md](docs/progress.md). There are no experimental results yet.
+| Folder | What it is | Made with |
+|---|---|---|
+| [frontend](frontend) | Website for customers, shops, staff and Kavach | TypeScript, React (`.tsx`), Next.js, Tailwind |
+| [backend](backend) | Payment platform | Python, FastAPI, PostgreSQL |
+| [ai](ai) | Kavach: measuring, forecasting, scaling, training | Python, scikit-learn, XGBoost |
+| [experiments](experiments) | Scripted customers, recorded studies, statistics | Python, aiohttp |
+| [infrastructure](infrastructure) | Kubernetes, Prometheus, Grafana | YAML |
+| [scripts](scripts) | Setup, cluster, accounts, campaigns | Python, Node |
+| [docs](docs) | Research, decisions, algorithms, protocol, viva guide | Markdown |
 
-## Start here
+## Run it on your computer
 
-| Read | For |
+Needs Docker Desktop, [Node 22 or newer](https://nodejs.org) and [uv](https://docs.astral.sh/uv/).
+
+```
+npm run setup
+npm run dev
+```
+
+`setup` installs everything, starts PostgreSQL in Docker if you have no `backend/.env` yet, and creates the tables.
+`dev` starts three programs: the API (port 8000), the webhook worker and the website on <http://localhost:3000>.
+Kavach is not needed for this. The platform works without it.
+
+A window for looking into the database is optional: `docker compose --profile tools up -d pgadmin`.
+
+## Run everything on Kubernetes
+
+Also needs `kubectl`. The script downloads `kind`, builds the images and creates its own cluster.
+
+```
+npm run cluster:up
+python scripts/sandbox.py
+```
+
+The website is then on <http://localhost:8080>. `sandbox.py` creates one customer, one shop and one administrator and
+writes their random passwords to `data/sandbox-accounts.json`, which git ignores.
+
+## Tests
+
+| Command | Checks |
 |---|---|
-| [Phase 0 study guide](docs/learning/phase-0-guide.md) | The ideas, and viva questions |
-| [Research gap](docs/research/research-gap.md) | Questions, hypotheses and what we must not claim |
-| [Architecture](docs/architecture/overview.md) | How the two systems fit together |
-| [Specification](docs/spec.md) and [roadmap](docs/roadmap.md) | What gets built, in what order |
-| [Decisions](docs/adr/) | Why, and what was rejected |
-| [Limitations](docs/limitations.md) | What the results will not show |
+| `npm test` | platform, Kavach and website, with a real PostgreSQL |
+| `uv run --directory experiments pytest` | workloads, statistics, protocol |
+| `npm run test:browser --prefix frontend` | the website in a real browser, against a running platform |
 
-The earlier prototype lives in its own repository and is not modified. See the
-[review](docs/architecture/prototype-review.md).
+## Experiments
+
+```
+python scripts/campaign.py start capacity start agreement collect STEPS_...
+python scripts/campaign.py logs
+python scripts/campaign.py export
+```
+
+The rules are in the [protocol](docs/experiments/protocol.md). Use the computer for nothing else while runs are measured.
+
+## Read more
+
+[Architecture](docs/architecture/overview.md) · [Algorithms](docs/algorithms/README.md) ·
+[Machine learning](docs/machine-learning/README.md) · [Databases](docs/database/README.md) ·
+[Decisions](docs/adr/) · [Security](docs/audit/security-review.md) · [Viva guide](docs/learning/viva-guide.md) ·
+[Limitations](docs/limitations.md) · [Progress](docs/progress.md) · [Checklist](docs/audit/verification-checklist.md) ·
+[Use of AI tools](docs/ethics/ai-use-log.md)

@@ -3,13 +3,14 @@
 python scripts/campaign.py start smoke costs             run these commands one after another
 python scripts/campaign.py start collect BLOCKS=20       with settings, see experiments/__main__.py
 python scripts/campaign.py staff                          after the first start: approves the shops
+python scripts/campaign.py export                         results as JSON in data/results
 python scripts/campaign.py logs | stop | status
 """
 
 import json
 import sys
 
-from cluster import KIND, KUBERNETES, NAME, VERSION, kubectl, run
+from cluster import KIND, KUBERNETES, NAME, ROOT, VERSION, kubectl, run
 
 JOB = "campaign"
 IMAGE = f"{NAME}/experiments:{VERSION}"
@@ -110,6 +111,30 @@ def status() -> None:
     )
 
 
+def export() -> None:
+    """Runs, models and checks as JSON, for the report. Raw requests stay on the cluster's disk,
+    because they are large; each run names its file and the hash of it."""
+    folder = ROOT / "data" / "results"
+    folder.mkdir(parents=True, exist_ok=True)
+    tables = {
+        "runs": "SELECT * FROM kavach.runs WHERE finished_at IS NOT NULL ORDER BY id",
+        "weights": "SELECT * FROM kavach.weights ORDER BY service, endpoint",
+        "capacities": "SELECT * FROM kavach.capacities ORDER BY id",
+        "trainings": "SELECT * FROM kavach.trainings ORDER BY id",
+        "models": "SELECT id, service, kind, algorithm, schema_version, horizon, state, trained_from,"
+        " trained_to, windows, metrics, settings, sha256, created_at FROM kavach.models ORDER BY id",
+    }
+    for name, query in tables.items():
+        text = kubectl(
+            "exec", "postgres-0", "--", "psql", "-U", "kavach_owner", "-d", "kavach_ai_db", "-At",
+            "-c", f"SELECT coalesce(json_agg(t), '[]') FROM ({query}) t", quiet=True,
+        )  # fmt: skip
+        if not text:
+            sys.exit(f"could not read {name}")
+        (folder / f"{name}.json").write_text(json.dumps(json.loads(text), indent=1), "utf-8")
+        print(f"{name}: {len(json.loads(text))}")
+
+
 if __name__ == "__main__":
     command, *rest = sys.argv[1:] or [""]
     if command == "start" and rest:
@@ -118,6 +143,8 @@ if __name__ == "__main__":
         kubectl("logs", "-f", f"job/{JOB}", "--tail=40")
     elif command == "stop":
         kubectl("delete", "job", JOB, "--ignore-not-found")
+    elif command == "export":
+        export()
     elif command == "staff":
         staff()
     elif command == "status":

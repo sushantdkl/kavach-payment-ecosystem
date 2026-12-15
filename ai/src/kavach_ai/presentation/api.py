@@ -49,6 +49,7 @@ class Change(BaseModel):
 Actor = Annotated[str, Header(alias="X-Actor", min_length=1, max_length=64)]
 Minutes = Annotated[int, Query(ge=1, le=7 * 24 * 60)]
 Limit = Annotated[int, Query(ge=1, le=200)]
+ManyRuns = Annotated[int, Query(ge=1, le=1000)]
 
 
 def create_api(reports: Any, commands: Commands, token: str, invalid: type[Exception]) -> FastAPI:
@@ -105,8 +106,8 @@ def create_api(reports: Any, commands: Commands, token: str, invalid: type[Excep
         return await reports.trainings(service, limit)
 
     @app.get("/v1/runs", **guarded)
-    async def runs(limit: Limit = 100) -> list[dict]:
-        return await reports.runs(limit)
+    async def runs(purpose: str | None = None, limit: ManyRuns = 100) -> list[dict]:
+        return await reports.runs(purpose, limit)
 
     @app.get("/v1/events", **guarded)
     async def events(limit: Limit = 50) -> list[dict]:

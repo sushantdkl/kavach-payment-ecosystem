@@ -127,8 +127,14 @@ class Reports:
             limit,
         )
 
-    async def runs(self, limit: int) -> list[dict]:
-        return await self._all("SELECT * FROM kavach.runs ORDER BY id DESC LIMIT $1", limit)
+    async def runs(self, purpose: str | None, limit: int) -> list[dict]:
+        return await self._all(
+            """SELECT * FROM kavach.runs
+               WHERE family <> 'pause' AND ($1::text IS NULL OR purpose = $1)
+               ORDER BY id DESC LIMIT $2""",
+            purpose,
+            limit,
+        )
 
     async def events(self, limit: int) -> list[dict]:
         return await self._all("SELECT * FROM kavach.events ORDER BY id DESC LIMIT $1", limit)

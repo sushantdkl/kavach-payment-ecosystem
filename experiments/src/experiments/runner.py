@@ -1,6 +1,7 @@
 """Carries out runs one after another and records each, also when it fails."""
 
 import asyncio
+import contextlib
 import csv
 import gzip
 import hashlib
@@ -8,8 +9,10 @@ import json
 import logging
 import os
 import random
+import re
 import ssl
 import time
+from collections.abc import AsyncIterator
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -246,6 +249,34 @@ class Lab:
                     (f"{r.planned:.4f}", f"{r.sent:.4f}", f"{r.finished:.4f}", r.name, r.status)
                 )
         return {"file": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+    async def attempts(self, name: str) -> dict[str, bool]:
+        """Earlier attempts at one run, and whether each was valid. A restart does not count."""
+        rows = await self.pool.fetch(
+            """SELECT name, valid FROM kavach.runs WHERE name ~ $1 AND finished_at IS NOT NULL""",
+            f"^{re.escape(name)}-[0-9]+$",
+        )
+        return {r["name"]: r["valid"] for r in rows}
+
+    @contextlib.asynccontextmanager
+    async def hold(self, label: str) -> AsyncIterator[None]:
+        """Marks the whole time of a comparison or check. The trainer waits, so every run meets the
+        same models, and nothing of this time becomes training data."""
+        number = await self.pool.fetchval(
+            """INSERT INTO kavach.runs (name, purpose, family, strategy, plan)
+               VALUES ($1, 'comparison', 'pause', '-', '{}') RETURNING id""",
+            f"{label}-pause-{datetime.now(UTC):%Y%m%dT%H%M%S}",
+        )
+        try:
+            yield
+        finally:
+            await asyncio.shield(
+                self.pool.execute(
+                    """UPDATE kavach.runs SET finished_at = now(), valid = false,
+                           reason = 'marks a time without training, not a run' WHERE id = $1""",
+                    number,
+                )
+            )
 
     async def done(self, prefix: str) -> set[str]:
         """Finished runs, so a restarted campaign goes on where it stopped."""

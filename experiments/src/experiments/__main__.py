@@ -5,8 +5,11 @@ costs        processor time of every kind of request
 capacity     safe capacity of one pod of each service
 start        how long a pod needs to become ready, without and with customers
 agreement    our percentiles against those of Prometheus, for the same requests
-collect      runs for training, in blocks that hold every family once; goes on until stopped
-compare      static pods, HPA and Kavach on the same plans, in random order
+collect      runs for training, in blocks that hold every family once
+study        forecasting, headroom and retraining compared on the collected telemetry
+tune         finds the best target for the HPA, on plans that are not used again
+compare      static pods, the tuned HPA and Kavach on the same plans, in random order
+components   Kavach with every kind of headroom, on two of those plans
 
 Settings are read from the environment: DATABASE_URL, DISK, and for each command see below.
 """
@@ -18,30 +21,33 @@ import os
 import random
 import signal
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 from kavach_ai.infrastructure import logs
 from kavach_ai.infrastructure.persistence.store import connect
 
-from . import capacity, checks
+from . import capacity, checks, protocol, studies
 from .people import People, load_password
 from .runner import SERVICES, Lab
 from .workloads import FAMILIES, make
 
 log = logging.getLogger("experiments")
-LARGEST = int(os.environ.get("LARGEST", "8"))
-# The highest average rate in a plan is about six times the normal rate.
-PEAK = 6.0
+LARGEST = protocol.LARGEST
+
+
+async def per_pod(lab: Lab, service: str) -> float:
+    found = await lab.pool.fetchval(
+        "SELECT per_pod FROM kavach.capacities WHERE service = $1 ORDER BY id DESC LIMIT 1", service
+    )
+    if found is None:
+        raise SystemExit(f"measure the capacity of {service} first")
+    return found
 
 
 async def normal_rate(lab: Lab, service: str, share: float) -> float:
     """So that the largest plan needs `share` of what LARGEST pods can serve safely."""
-    per_pod = await lab.pool.fetchval(
-        "SELECT per_pod FROM kavach.capacities WHERE service = $1 ORDER BY id DESC LIMIT 1", service
-    )
-    if per_pod is None:
-        raise SystemExit(f"measure the capacity of {service} first")
-    return share * per_pod * LARGEST / PEAK
+    return share * await per_pod(lab, service) * LARGEST / protocol.PEAK
 
 
 async def smoke(lab: Lab) -> None:
@@ -61,15 +67,25 @@ async def costs(lab: Lab) -> None:
 
 
 async def measure(lab: Lab) -> None:
-    for service in os.environ.get("ONLY", ",".join(SERVICES)).split(","):
+    for service in services():
         key = service.upper().replace("-", "_")
         steps = [float(s) for s in os.environ[f"STEPS_{key}"].split(",")]
         await capacity.one_pod(lab, service, steps, float(os.environ[f"OBJECTIVE_{key}"]))
 
 
+async def start(lab: Lab) -> None:
+    async with lab.hold("start"):
+        await checks.pod_start(lab)
+
+
+async def agreement(lab: Lab) -> None:
+    async with lab.hold("agreement"):
+        await checks.agreement(lab)
+
+
 async def collect(lab: Lab) -> None:
     """Both services at once, with different families, because customers do not take turns."""
-    seconds, blocks = int(os.environ.get("SECONDS", "600")), int(os.environ.get("BLOCKS", "1000"))
+    seconds, blocks = int(os.environ.get("SECONDS", "600")), int(os.environ.get("BLOCKS", "12"))
     rates = {s: await normal_rate(lab, s, float(os.environ.get("SHARE", "0.6"))) for s in SERVICES}
     strategy = os.environ.get("STRATEGY", "hpa-300")
     for service in SERVICES:
@@ -91,43 +107,112 @@ async def collect(lab: Lab) -> None:
             await lab.run(name, "collection", strategy, plans)
 
 
-async def compare(lab: Lab) -> None:
-    service = os.environ.get("ONLY", "backend-auth")
-    strategies = os.environ["STRATEGIES"].split(",")
-    families = os.environ.get("FAMILIES", "spike,flash_crowd,ramp,recurring,attack_credentials")
-    seconds, blocks = int(os.environ.get("SECONDS", "600")), int(os.environ.get("BLOCKS", "5"))
-    label = os.environ.get("LABEL", "compare")
-    rate = await normal_rate(lab, service, float(os.environ.get("SHARE", "0.75")))
-    done = await lab.done(f"{label}-")
+async def one_by_one(
+    lab: Lab, label: str, service: str, strategies: list[str], families: Sequence[str],
+    blocks: int, seed: int,
+) -> None:  # fmt: skip
+    """All strategies of a block meet exactly the same customers, in random order. An invalid run
+    is repeated twice at most; every attempt stays recorded."""
+    rate = await normal_rate(lab, service, protocol.SHARE)
     for block in range(1, blocks + 1):
-        for family in families.split(","):
-            # All strategies of a block meet exactly the same customers.
-            plan = make(family, 900_000 + block, seconds)
+        for family in families:
+            plan = make(family, seed + block, protocol.SECONDS)
             for strategy in random.Random(f"{block}-{family}").sample(strategies, len(strategies)):
                 name = f"{label}-{service}-{block:02d}-{family}-{strategy}"
-                if name in done:
-                    continue
-                kind, _, value = strategy.partition("-")
-                await lab.strategy(service, "static-1", LARGEST)
-                start = int(value) if kind == "static" else 1
-                await lab.cluster.scale(service, start)
-                await lab.settle(service, start)
-                await lab.strategy(service, strategy, LARGEST)
-                # Three quiet minutes give the model the history that it needs.
-                await asyncio.sleep(int(os.environ.get("QUIET", "190")))
-                await lab.run(
-                    name, "comparison", strategy, {service: (plan, rate)}, {"block": block}
-                )
+                before = await lab.attempts(name)
+                for attempt in range(len(before) + 1, 4):
+                    if any(before.values()):
+                        break
+                    kind, _, value = strategy.partition("-")
+                    start = int(value) if kind == "static" else 1
+                    await lab.strategy(service, f"static-{start}", LARGEST)
+                    await lab.settle(service, start)
+                    await lab.strategy(service, strategy, LARGEST)
+                    await asyncio.sleep(protocol.QUIET)
+                    run = await lab.run(
+                        f"{name}-{attempt}", "comparison", strategy, {service: (plan, rate)},
+                        {"block": block, "stage": label},
+                    )  # fmt: skip
+                    if run["valid"]:
+                        break
+
+
+def services() -> list[str]:
+    return os.environ.get("ONLY", ",".join(SERVICES)).split(",")
+
+
+async def tune(lab: Lab) -> None:
+    """The best target for the HPA of each service, so that Kavach does not beat a weak rival."""
+    strategies = [f"hpa-{t}" for t in protocol.TUNING_TARGETS]
+    for service in services():
+        async with lab.hold("tune"):
+            await one_by_one(
+                lab, "tune", service, strategies, protocol.TUNING_FAMILIES, 1, protocol.TUNING_SEED
+            )
+
+
+async def rivals(lab: Lab, service: str) -> tuple[str, str]:
+    rows = await lab.pool.fetch(
+        """SELECT strategy, result->$1 AS r FROM kavach.runs
+           WHERE valid AND name LIKE $2""",
+        service,
+        f"tune-{service}-%",
+    )
+    found = protocol.summarise_tuning(
+        (
+            int(r["strategy"].removeprefix("hpa-")),
+            r["r"]["windows_failed"] / r["r"]["windows"],
+            r["r"]["pod_seconds"],
+        )
+        for r in rows
+    )
+    if {t.target for t in found} != set(protocol.TUNING_TARGETS):
+        raise SystemExit(f"tune the HPA of {service} first")
+    best = protocol.best_target(found)
+    capacity_now = await per_pod(lab, service)
+    rate = await normal_rate(lab, service, protocol.SHARE)
+    static = protocol.static_pods(protocol.tuning_plans(), rate, capacity_now)
+    log.info("%s: hpa-%d from %s, static-%d", service, best.target, found, static)
+    return f"static-{static}", f"hpa-{best.target}"
+
+
+async def compare(lab: Lab) -> None:
+    for service in services():
+        strategies = [*await rivals(lab, service), "kavach-full"]
+        async with lab.hold("compare"):
+            await one_by_one(
+                lab, "compare", service, strategies,
+                protocol.FAMILIES, protocol.BLOCKS, protocol.FINAL_SEED,
+            )  # fmt: skip
+
+
+async def components(lab: Lab) -> None:
+    """The parts of Kavach on the same plans as `compare`, whose kavach-full runs complete them."""
+    async with lab.hold("components"):
+        await one_by_one(
+            lab, "components", "backend-auth", list(protocol.COMPONENTS),
+            protocol.COMPONENT_FAMILIES, protocol.BLOCKS, protocol.FINAL_SEED,
+        )  # fmt: skip
+
+
+async def study(lab: Lab) -> None:
+    """No load: only calculations on what `collect` recorded."""
+    for service in SERVICES:
+        found = await studies.study(service, int(os.environ.get("HORIZON", "3")))
+        log.info("saved %s", studies.save(found, lab.disk / "studies"))
 
 
 COMMANDS = {
     "smoke": smoke,
     "costs": costs,
     "capacity": measure,
-    "start": checks.pod_start,
-    "agreement": checks.agreement,
+    "start": start,
+    "agreement": agreement,
     "collect": collect,
+    "study": study,
+    "tune": tune,
     "compare": compare,
+    "components": components,
 }
 
 

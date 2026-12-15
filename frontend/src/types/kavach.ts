@@ -66,6 +66,9 @@ export type Telemetry = {
     starting: number;
     cpu: number | null;
     throttled: number | null;
+    memory: number | null; // bytes
+    db_wait_ms: number | null;
+    anomaly: number | null;
     unusual: boolean;
     run_id: number | null;
   }[];
@@ -116,6 +119,7 @@ export type Run = {
   id: number;
   name: string;
   purpose: string;
+  plan: { block?: number; stage?: string };
   family: string;
   strategy: string;
   started_at: string;

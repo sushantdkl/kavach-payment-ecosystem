@@ -111,10 +111,12 @@ async def _alone(
 
 
 async def _idle(lab: Lab, service: str) -> float:
-    """Cores that one pod uses without customers: health checks, metrics and our own readings."""
+    """Cores that one pod uses without customers: health checks, metrics and our own readings.
+    Only recent windows count, because the computer may have run at another speed before."""
     found = await lab.pool.fetchval(
         """SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY cpu / ready) FROM kavach.windows
-           WHERE service = $1 AND arrivals = 0 AND ready > 0 AND cpu IS NOT NULL""",
+           WHERE service = $1 AND arrivals = 0 AND ready > 0 AND cpu IS NOT NULL
+             AND ended_at > now() - interval '30 minutes'""",
         service,
     )
     return found or 0.0

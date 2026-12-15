@@ -1,6 +1,7 @@
 """python -m experiments COMMAND
 
 smoke        a few minutes of everything, to see that it works
+soak         both services under changing load for long, to see that the computer keeps up
 costs        processor time of every kind of request
 capacity     safe capacity of one pod of each service
 start        how long a pod needs to become ready, without and with customers
@@ -61,6 +62,19 @@ async def smoke(lab: Lab) -> None:
         log.info("%s %s", service, found)
 
 
+async def soak(lab: Lab) -> None:
+    """The kind of load that `collect` makes, but never used as training data."""
+    plan = make("oscillating", 1, int(os.environ.get("SECONDS", "600")))
+    share = float(os.environ.get("SHARE", "0.6"))
+    for service in SERVICES:
+        await lab.strategy(service, "hpa-300", LARGEST)
+    plans = {s: (plan, await normal_rate(lab, s, share)) for s in SERVICES}
+    number = len(await lab.done("soak-")) + 1
+    result = await lab.run(f"soak-{number}", "capacity", "hpa-300", plans)
+    for service, found in result["result"].items():
+        log.info("%s %s", service, found)
+
+
 async def costs(lab: Lab) -> None:
     await capacity.costs(lab, "backend-auth", {"login": 8, "logout": 6, "other": 30})
     await capacity.costs(lab, "backend-payments", {"pay": 6, "other": 25})
@@ -84,19 +98,17 @@ async def agreement(lab: Lab) -> None:
 
 
 async def collect(lab: Lab) -> None:
-    """Both services at once, with different families, because customers do not take turns."""
+    """Both services at once, with different families, because customers do not take turns. An
+    invalid run is repeated twice at most; every attempt stays recorded."""
     seconds, blocks = int(os.environ.get("SECONDS", "600")), int(os.environ.get("BLOCKS", "12"))
     rates = {s: await normal_rate(lab, s, float(os.environ.get("SHARE", "0.6"))) for s in SERVICES}
     strategy = os.environ.get("STRATEGY", "hpa-300")
     for service in SERVICES:
         await lab.strategy(service, strategy, LARGEST)
-    done = await lab.done("collect-")
     for block in range(1, blocks + 1):
         order = random.Random(f"block-{block}").sample(FAMILIES, len(FAMILIES))
         for family in order:
             name = f"collect-{block:03d}-{family}"
-            if name in done:
-                continue
             plans = {
                 s: (make(family, 1000 * block + i, seconds), rates[s])
                 for i, s in enumerate(SERVICES)
@@ -104,7 +116,12 @@ async def collect(lab: Lab) -> None:
             # The marks of attack-like parts must fit both services, so they share one seed.
             if plans[SERVICES[0]][0].abnormal:
                 plans = {s: (make(family, 1000 * block, seconds), rates[s]) for s in SERVICES}
-            await lab.run(name, "collection", strategy, plans)
+            before = await lab.attempts(name)
+            for attempt in range(len(before) + 1, 4):
+                if any(before.values()):
+                    break
+                if (await lab.run(f"{name}-{attempt}", "collection", strategy, plans))["valid"]:
+                    break
 
 
 async def one_by_one(
@@ -204,6 +221,7 @@ async def study(lab: Lab) -> None:
 
 COMMANDS = {
     "smoke": smoke,
+    "soak": soak,
     "costs": costs,
     "capacity": measure,
     "start": start,

@@ -2,6 +2,7 @@
 
 python scripts/campaign.py start smoke costs             run these commands one after another
 python scripts/campaign.py start collect BLOCKS=20       with settings, see experiments/__main__.py
+python scripts/campaign.py staff                          after the first start: approves the shops
 python scripts/campaign.py logs | stop | status
 """
 
@@ -75,9 +76,10 @@ def start(arguments: list[str]) -> None:
     print("started; follow it with: python scripts/campaign.py logs")
 
 
-def staff() -> None:
-    """The member of staff who approves sandbox shops. Needs the account, which `start` creates."""
-    command = ["python", "-m", "kavach_pay", "make-administrator", STAFF]
+def staff(email: str = STAFF) -> None:
+    """Makes an existing account an administrator. By default the one that approves the shops of the
+    experiments, which `start` creates."""
+    command = ["python", "-m", "kavach_pay", "make-administrator", email]
     overrides = {
         "spec": {
             "containers": [

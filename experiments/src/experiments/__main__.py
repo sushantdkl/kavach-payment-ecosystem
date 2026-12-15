@@ -3,6 +3,8 @@
 smoke        a few minutes of everything, to see that it works
 costs        processor time of every kind of request
 capacity     safe capacity of one pod of each service
+start        how long a pod needs to become ready, without and with customers
+agreement    our percentiles against those of Prometheus, for the same requests
 collect      runs for training, in blocks that hold every family once; goes on until stopped
 compare      static pods, HPA and Kavach on the same plans, in random order
 
@@ -20,7 +22,7 @@ from pathlib import Path
 from kavach_ai.infrastructure import logs
 from kavach_ai.infrastructure.persistence.store import connect
 
-from . import capacity
+from . import capacity, checks
 from .people import People, load_password
 from .runner import SERVICES, Lab
 from .workloads import FAMILIES, make
@@ -53,8 +55,8 @@ async def smoke(lab: Lab) -> None:
 
 
 async def costs(lab: Lab) -> None:
-    await capacity.costs(lab, "backend-auth", {"login": 8, "other": 30})
-    await capacity.costs(lab, "backend-payments", {"other": 25})
+    await capacity.costs(lab, "backend-auth", {"login": 8, "logout": 6, "other": 30})
+    await capacity.costs(lab, "backend-payments", {"pay": 6, "other": 25})
 
 
 async def measure(lab: Lab) -> None:
@@ -111,7 +113,7 @@ async def compare(lab: Lab) -> None:
                 await lab.settle(service, start)
                 await lab.strategy(service, strategy, LARGEST)
                 # Three quiet minutes give the model the history that it needs.
-                await asyncio.sleep(int(os.environ.get("QUIET", "30")))
+                await asyncio.sleep(int(os.environ.get("QUIET", "190")))
                 await lab.run(
                     name, "comparison", strategy, {service: (plan, rate)}, {"block": block}
                 )
@@ -121,6 +123,8 @@ COMMANDS = {
     "smoke": smoke,
     "costs": costs,
     "capacity": measure,
+    "start": checks.pod_start,
+    "agreement": checks.agreement,
     "collect": collect,
     "compare": compare,
 }
@@ -134,7 +138,7 @@ async def run(commands: list[str]) -> None:
         lab = Lab(pool, http, people, disk)
         await lab.close_interrupted()
         log.info("preparing sandbox customers")
-        await people.prepare()
+        await people.prepare(disk / f"people-{len(people.everyone)}-created")
         log.info("ready: %d sandbox customers", len(people.everyone))
         sessions = asyncio.create_task(people.keep_signed_in())
         try:

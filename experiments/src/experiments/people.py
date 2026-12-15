@@ -49,7 +49,7 @@ class People:
         self.shops = [Person(90_000 + i, password) for i in range(shops)]
         # Approves the shops, as a member of staff would. `cluster.py sandbox` gives the role.
         self.staff = Person(99_999, password)
-        self.sessions: deque[dict] = deque(maxlen=400)  # sessions of signers, for later requests
+        self.sessions: deque[dict] = deque(maxlen=500)  # sessions of signers, for later requests
         self.open: deque[str] = deque(maxlen=500)  # payment requests that nobody has paid yet
 
     @property
@@ -58,7 +58,7 @@ class People:
 
     # Preparing
 
-    async def prepare(self) -> None:
+    async def prepare(self, created: Path) -> None:
         """Creates what is missing through the real API."""
         timeout = aiohttp.ClientTimeout(total=30)
         async with aiohttp.ClientSession(timeout=timeout) as http:
@@ -72,7 +72,10 @@ class People:
                 }
                 await self._until_done(http, gate, f"{AUTH}/v1/auth/register", body, person, 409)
 
-            await asyncio.gather(*(create(p) for p in self.everyone))
+            # Hashing that many passwords takes minutes, so a later campaign does not repeat it.
+            if not created.exists():  # noqa: ASYNC240 - before any measurement
+                await asyncio.gather(*(create(p) for p in self.everyone))
+                created.write_text("yes")  # noqa: ASYNC240
             for person in self.payers + self.shops:
                 await self.sign_in(http, person)
             for person in self.payers:
@@ -149,6 +152,23 @@ class People:
         headers = {**person.bearer, "Idempotency-Key": uuid.uuid4().hex}
         async with http.post(f"{PAY}{path}", json=body, headers=headers) as reply:
             return reply.status, await reply.json(content_type=None)
+
+    async def stock(self, action: str, count: int) -> None:
+        """What an action uses up, made before a run. Made during the run, 900 sign-ins would hide
+        what 600 sign-outs cost."""
+        make, kept = {
+            "logout": (self.login, self.sessions),
+            "pay": (self.ask, self.open),
+            "look": (self.ask, self.open),
+        }[action]
+        r = random.Random()
+        timeout = aiohttp.ClientTimeout(total=30)
+        async with aiohttp.ClientSession(timeout=timeout) as http:
+            for _ in range(5 * count):
+                if len(kept) >= count:
+                    return
+                await make(http, r)
+        raise RuntimeError(f"{action}: only {len(kept)} of {count} could be prepared")
 
     # What customers do on the sign-in service
 

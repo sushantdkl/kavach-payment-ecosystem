@@ -1,6 +1,6 @@
 # 0003 — One PostgreSQL database with a schema per module
 
-**Status:** accepted, 2026-12-15
+**Status:** accepted, 2026-12-15. Roles and schemas were refined in [0010](0010-two-databases-in-docker.md).
 
 **Context.** Debit, credit, payment state, idempotency record and outbox event must all commit or all fail.
 

@@ -112,6 +112,10 @@ class Lab:
             await asyncio.sleep(3)
         raise RuntimeError(f"{service} did not settle at {pods} pods")
 
+    @staticmethod
+    def mix(service: str) -> dict[str, int]:
+        return MIXES[service]
+
     def schedule(
         self, service: str, plan: Plan, normal: float, mix: dict[str, int]
     ) -> list[tuple[float, Action]]:

@@ -21,3 +21,10 @@ next-env.d.ts
 .tools/
 AGENTS.md
 data/backups/
+
+# Browser tests
+frontend/test-results/
+frontend/playwright-report/
+
+# Passwords of local sandbox accounts
+data/sandbox-accounts.json

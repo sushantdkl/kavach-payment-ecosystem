@@ -18,8 +18,9 @@ def constant(level: float, seconds: int) -> Plan:
     return Plan("constant", 1, seconds, [level] * seconds)
 
 
-# What each action calls, measured in this order. Later ones sometimes need an earlier one first
-# (nobody can sign out without signing in), and that known cost is taken off.
+# What each action calls, measured in this order. Some use up what an earlier one makes (nobody can
+# sign out without signing in). It is made before the run; the known cost of any other is taken off.
+STOCKED = {"logout", "look", "pay"}
 ENDPOINTS = {
     "backend-auth": {
         "login": "POST /v1/auth/login",
@@ -76,6 +77,9 @@ async def _alone(
     """Requests per endpoint, processor milliseconds and seconds of one run with one action."""
     name = f"cost-{service}-{action}"
     for _ in range(4):
+        if action in STOCKED:
+            await lab.people.stock(action, min(round(1.2 * rate * seconds), 500))
+            await asyncio.sleep(10)  # so that their windows are not part of the run
         run = await lab.run(
             f"{name}-{await _next(lab, name)}",
             "capacity",

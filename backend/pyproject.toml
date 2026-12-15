@@ -1,0 +1,44 @@
+[project]
+name = "kavach-pay"
+version = "0.1.0"
+description = "The payment platform: accounts, wallets, payments, merchants and administration"
+requires-python = ">=3.12"
+dependencies = [
+    "argon2-cffi>=23.1",
+    "asyncpg>=0.30",
+    "email-validator>=2.2",
+    "fastapi>=0.115",
+    "httpx>=0.27",
+    "prometheus-client>=0.21",
+    "pydantic-settings>=2.6",
+    "pyjwt[crypto]>=2.10",
+    "uvicorn>=0.32",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "pytest-asyncio>=0.24", "pytest-cov>=6.0", "python-dotenv>=1.0", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kavach_pay"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "S603", "S608"]
+# Only constants of these files are placed in SQL text. Every value is a parameter.
+"src/kavach_pay/infrastructure/database/*" = ["S608"]
+"src/kavach_pay/infrastructure/database/migrate.py" = ["ASYNC240"]  # a command, not a server

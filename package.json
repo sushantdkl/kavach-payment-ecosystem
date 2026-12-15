@@ -4,10 +4,12 @@
   "type": "module",
   "scripts": {
     "setup": "node scripts/setup.mjs",
-    "dev": "concurrently --kill-others --names auth,web --prefix-colors cyan,magenta \"npm:dev:auth\" \"npm:dev:web\"",
-    "dev:auth": "uv run --directory backend/auth python -m kavach_auth serve",
+    "dev": "concurrently --kill-others --names api,webhooks,web --prefix-colors cyan,yellow,magenta \"npm:dev:api\" \"npm:dev:webhooks\" \"npm:dev:web\"",
+    "dev:api": "uv run --directory backend python -m kavach_pay serve",
+    "dev:webhooks": "uv run --directory backend python -m kavach_pay worker",
     "dev:web": "npm run dev --prefix frontend",
-    "test": "uv run --directory backend/auth pytest -q && npm run check --prefix frontend",
+    "test": "npm run test:backend && npm run check --prefix frontend",
+    "test:backend": "uv run --directory backend pytest -q",
     "cluster:up": "python scripts/cluster.py up",
     "cluster:down": "python scripts/cluster.py down"
   },

@@ -19,3 +19,4 @@ next-env.d.ts
 *.tsbuildinfo
 # Downloaded tools, such as kind.exe
 .tools/
+AGENTS.md

@@ -1,0 +1,38 @@
+# The database for local development. `npm run dev` starts the programs themselves, and
+# `npm run cluster:up` runs the complete system in Kubernetes with its own PostgreSQL.
+#
+#   docker compose up -d                        PostgreSQL only: all that the system needs
+#   docker compose --profile tools up -d        the same, plus pgAdmin at http://localhost:5050
+#   docker compose stop                         stop; the data stays in the volume
+#
+# `docker compose down -v` would delete the data.
+name: kavach-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: kavach_owner
+      POSTGRES_DB: kavach_pay_db
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env and set POSTGRES_PASSWORD}
+    ports: ["127.0.0.1:5433:5432"] # 5433, so a PostgreSQL installed on this computer is left alone
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: pg_isready -U kavach_owner -d kavach_pay_db -h 127.0.0.1
+      interval: 5s
+      start_period: 30s
+    restart: unless-stopped
+
+  # Optional. Nothing depends on it.
+  pgadmin:
+    profiles: [tools]
+    image: dpage/pgadmin4:9.8
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-owner@sandbox.example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-} # pgAdmin refuses to start while this is empty
+    ports: ["127.0.0.1:5050:80"]
+    volumes: ["pgadmin:/var/lib/pgadmin"]
+
+volumes:
+  postgres:
+  pgadmin:

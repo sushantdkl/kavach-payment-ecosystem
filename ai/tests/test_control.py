@@ -21,7 +21,7 @@ class World:
     def __init__(self, store, **controller):
         self.now, self.wanted, self.load, self.started = T0, 1, 10, {}
         self.hpa, self.broken, self.asked, self.slow_ms = set(), False, [], 20.0
-        self.resources_now = Resources(cpu=0.1)
+        self.resources_now = Resources()
         options = {"load_model": None, "budget": Budget(10.0), **controller}
         self.loop = Controller("pay", store, self, self, **options)
         self._pods()
@@ -276,6 +276,7 @@ class FakePod:
             json={
                 "started_id": self.id,
                 "arrivals": self.arrivals,
+                "cpu_ms": 10 * len(self.rows),
                 "lost": 0,
                 "last": page[-1][0] if page else after,
                 "more": len(found) > 3,

@@ -1,0 +1,157 @@
+# Kavach AI. The platform works the same when all of this is switched off.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: ai-controller }
+---
+# The least that scaling two deployments needs: no secrets, no other workloads, no other namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: ai-controller }
+rules:
+  - { apiGroups: [""], resources: [pods], verbs: [list] }
+  - { apiGroups: [autoscaling], resources: [horizontalpodautoscalers], verbs: [list] }
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [backend-auth, backend-payments]
+    verbs: [get]
+  - apiGroups: [apps]
+    resources: [deployments/scale]
+    resourceNames: [backend-auth, backend-payments]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: ai-controller }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: ai-controller }
+subjects: [{ kind: ServiceAccount, name: ai-controller }]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: ai }
+data:
+  SERVICES: backend-auth,backend-payments
+  NAMESPACE: kavach-pay
+  BUDGET_CORES: "6"
+  HORIZON: "3"
+  OMP_NUM_THREADS: "1"
+---
+apiVersion: v1
+kind: Service
+metadata: { name: ai-api }
+spec:
+  selector: { app: ai-api }
+  ports: [{ name: http, port: 8100 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: ai-api }
+spec:
+  podSelector: { matchLabels: { app: ai-api } }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: frontend } } }]
+      ports: [{ port: 8100 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ai-api }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: ai-api } }
+  template:
+    metadata: { labels: { app: ai-api, database: allowed } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: ai-api
+          image: kavach-pay/ai:0.2.0
+          imagePullPolicy: IfNotPresent
+          args: [api]
+          envFrom: [{ secretRef: { name: ai } }, { configMapRef: { name: ai } }]
+          env:
+            - name: SERVICE_TOKEN
+              valueFrom: { secretKeyRef: { name: ai-service-token, key: token } }
+          ports: [{ name: http, containerPort: 8100 }]
+          livenessProbe:
+            httpGet: { path: /livez, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 20m, memory: 96Mi }
+            limits: { cpu: "1", memory: 192Mi }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+      volumes: [{ name: tmp, emptyDir: { sizeLimit: 64Mi } }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ai-controller }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }  # never two at once
+  selector: { matchLabels: { app: ai-controller } }
+  template:
+    metadata: { labels: { app: ai-controller, database: allowed } }
+    spec:
+      serviceAccountName: ai-controller
+      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: ai-controller
+          image: kavach-pay/ai:0.2.0
+          imagePullPolicy: IfNotPresent
+          args: [controller]
+          envFrom: [{ secretRef: { name: ai } }, { configMapRef: { name: ai } }]
+          ports: [{ name: ops, containerPort: 9000 }]
+          livenessProbe:
+            httpGet: { path: /livez, port: ops }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 192Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+      volumes: [{ name: tmp, emptyDir: { sizeLimit: 64Mi } }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ai-trainer }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }  # never two at once
+  selector: { matchLabels: { app: ai-trainer } }
+  template:
+    metadata: { labels: { app: ai-trainer, database: allowed } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: ai-trainer
+          image: kavach-pay/ai:0.2.0
+          imagePullPolicy: IfNotPresent
+          args: [trainer]
+          envFrom: [{ secretRef: { name: ai } }, { configMapRef: { name: ai } }]
+          ports: [{ name: ops, containerPort: 9000 }]
+          livenessProbe:
+            httpGet: { path: /livez, port: ops }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 20m, memory: 192Mi }
+            limits: { cpu: "1", memory: 1Gi }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+      volumes: [{ name: tmp, emptyDir: { sizeLimit: 64Mi } }]

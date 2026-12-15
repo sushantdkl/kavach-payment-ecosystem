@@ -60,6 +60,8 @@ class RequestMeter:
             "started_id": self.started_id,
             "now_ms": time.time_ns() // 1_000_000,
             "arrivals": self.arrivals.copy(),
+            # Processor time of this process, so that use can be worked out for the same window.
+            "cpu_ms": time.process_time_ns() // 1_000_000,
             "lost": lost,
             "last": page[-1][0] if page else after,
             "more": len(newer) > limit,

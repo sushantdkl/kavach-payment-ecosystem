@@ -4,6 +4,7 @@ Usage:  python scripts/references.py build   # rewrite references.md
         python scripts/references.py check   # every DOI resolves and every citation has an entry
 Uses the standard library only. Titles are typed here in APA sentence case and compared with the registry.
 """
+
 import json
 import re
 import sys
@@ -63,12 +64,30 @@ DOIS = {
     "10.14778/3685800.3685829": "OptScaler: A collaborative framework for robust autoscaling in the cloud",
 }
 ARXIV = {  # id -> (authors in APA form, title)
-    "2606.20575": ("Liu, F., Farkiani, B., Li, G., & Crowley, P. (2026)", "BACC: Budget-aware calibration and control for horizontal autoscaling"),
-    "2608.18390": ("Wang, S., Sun, X., Huang, S., Su, B., Xu, S., & Awate, N. (2026)", "SLO-Scaler: Uncertainty-aware SLO-driven autoscaling for microservices"),
-    "2507.05653": ("Zhang, G., Vippagunta, S., Nandagopal, R., Raman, S., Xu, J., Pfeiffer, M., Chatterjee, S., Tan, Z., Guo, W., & Jiang, H. (2025)", "AAPA: An archetype-aware predictive autoscaler with uncertainty quantification for serverless workloads on Kubernetes"),
-    "2611.24398": ("Wang, Z., Alam, S., & Ullah, A. (2026)", "ScaleBench: An extensible and reproducible experimental platform for Kubernetes autoscaling research"),
-    "2606.07046": ("Kumar, B., Verma, A., & Buyya, R. (2026)", "Predictive autoscaling in cloud-native and federated cloud-edge computing environments: A taxonomy and future directions"),
-    "2106.00170": ("Gibbs, I., & Candès, E. (2021)", "Adaptive conformal inference under distribution shift"),
+    "2606.20575": (
+        "Liu, F., Farkiani, B., Li, G., & Crowley, P. (2026)",
+        "BACC: Budget-aware calibration and control for horizontal autoscaling",
+    ),
+    "2608.18390": (
+        "Wang, S., Sun, X., Huang, S., Su, B., Xu, S., & Awate, N. (2026)",
+        "SLO-Scaler: Uncertainty-aware SLO-driven autoscaling for microservices",
+    ),
+    "2507.05653": (
+        "Zhang, G., Vippagunta, S., Nandagopal, R., Raman, S., Xu, J., Pfeiffer, M., Chatterjee, S., Tan, Z., Guo, W., & Jiang, H. (2025)",
+        "AAPA: An archetype-aware predictive autoscaler with uncertainty quantification for serverless workloads on Kubernetes",
+    ),
+    "2611.24398": (
+        "Wang, Z., Alam, S., & Ullah, A. (2026)",
+        "ScaleBench: An extensible and reproducible experimental platform for Kubernetes autoscaling research",
+    ),
+    "2606.07046": (
+        "Kumar, B., Verma, A., & Buyya, R. (2026)",
+        "Predictive autoscaling in cloud-native and federated cloud-edge computing environments: A taxonomy and future directions",
+    ),
+    "2106.00170": (
+        "Gibbs, I., & Candès, E. (2021)",
+        "Adaptive conformal inference under distribution shift",
+    ),
 }
 FIXED = """
 Grinsztajn, L., Oyallon, E., & Varoquaux, G. (2022). Why do tree-based models still outperform deep learning on typical tabular data? In *Advances in Neural Information Processing Systems 35* (pp. 507–520). https://doi.org/10.52202/068431-0037
@@ -140,7 +159,9 @@ def authors(items: list[dict]) -> str:
     names = []
     for item in items:
         given = re.sub(r"\s*-\s*", "-", item.get("given", ""))
-        initials = " ".join("-".join(p[0].upper() + "." for p in part.split("-") if p) for part in given.split())
+        initials = " ".join(
+            "-".join(p[0].upper() + "." for p in part.split("-") if p) for part in given.split()
+        )
         # The registry drops half of this author's surname; the paper itself prints Bremler-Barr.
         family = "Bremler-Barr" if item["family"] == "Barr" else item["family"]
         names.append(f"{family}, {initials}".rstrip(", "))
@@ -157,11 +178,17 @@ def entry(doi: str, title: str) -> str:
         raise SystemExit(f"Title mismatch for {doi}: {registry}")
     year = (data.get("published-print") or data["issued"])["date-parts"][0][0]
     venue = data["container-title"][0].replace("&amp;", "&").replace("  ", " ")
-    pages = (data.get("page") or data.get("article-number") or "").replace("-", "–") if data.get("page") != "1-1" else ""
+    pages = (
+        (data.get("page") or data.get("article-number") or "").replace("-", "–")
+        if data.get("page") != "1-1"
+        else ""
+    )
     if data["type"] == "journal-article":
         place = f"*{venue}*"
         if data.get("volume"):
-            place = f"*{venue}, {data['volume']}*" + (f"({data['issue']})" if data.get("issue") else "")
+            place = f"*{venue}, {data['volume']}*" + (
+                f"({data['issue']})" if data.get("issue") else ""
+            )
         where = f"{title}. {place}" + (f", {pages}" if pages else "") + "."
     else:
         where = f"{title}. In *{venue}*" + (f" (pp. {pages})" if pages else "") + "."
@@ -170,14 +197,21 @@ def entry(doi: str, title: str) -> str:
 
 def build() -> None:
     entries = [entry(doi, title) for doi, title in DOIS.items()]
-    entries += [f"{who}. *{title}* (arXiv:{i}). arXiv. https://doi.org/10.48550/arXiv.{i}" for i, (who, title) in ARXIV.items()]
+    entries += [
+        f"{who}. *{title}* (arXiv:{i}). arXiv. https://doi.org/10.48550/arXiv.{i}"
+        for i, (who, title) in ARXIV.items()
+    ]
     entries += FIXED.strip().split("\n\n")
     entries.sort(key=str.casefold)
     OUT.write_text(
         "# References\n\nAPA 7. Built by `scripts/references.py` from Crossref records on "
         f"{time.strftime('%d %B %Y')}; do not edit by hand. arXiv entries were checked on arXiv and are\n"
         "preprints unless noted. Check author-name order and capitals against your university's guide.\n\n"
-        "## Papers\n\n" + "\n\n".join(entries) + "\n\n## Official documentation and engineering sources\n\n" + DOCS.strip() + "\n",
+        "## Papers\n\n"
+        + "\n\n".join(entries)
+        + "\n\n## Official documentation and engineering sources\n\n"
+        + DOCS.strip()
+        + "\n",
         encoding="utf-8",
     )
     print(f"{len(entries)} papers written")
@@ -186,12 +220,17 @@ def build() -> None:
 def check() -> None:
     text = OUT.read_text(encoding="utf-8")
     problems = []
-    known = [(m[1].casefold(), m[2]) for m in re.finditer(r"^([^,.(]+)[^\n]*?\((\d{4})", text, re.M)]
+    known = [
+        (m[1].casefold(), m[2]) for m in re.finditer(r"^([^,.(]+)[^\n]*?\((\d{4})", text, re.MULTILINE)
+    ]
     for path in sorted((ROOT / "docs").rglob("*.md")):
         if path == OUT:
             continue
         body = path.read_text(encoding="utf-8")
-        for who, year in re.findall(r"([A-ZŽ][\w’'-]+)(?: et al\.|\s(?:and|&)\s[\w’'-]+)?,? \(?((?:19|20)\d{2})[a-c]?[),;]", body):
+        for who, year in re.findall(
+            r"([A-ZŽ][\w’'-]+)(?: et al\.|\s(?:and|&)\s[\w’'-]+)?,? \(?((?:19|20)\d{2})[a-c]?[),;]",
+            body,
+        ):
             if who in {"Candès", "Blog", "December"}:  # second author, organisation, month
                 continue
             if not any(name.endswith(who.casefold()) and year == y for name, y in known):

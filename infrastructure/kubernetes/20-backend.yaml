@@ -1,0 +1,180 @@
+# The payment platform. One image runs as two services, because signing in costs processor time
+# while payments cost database time, so they need different numbers of pods.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: backend }
+data:
+  # Pool + 1 health check per pod. Two services of 8 pods use 96 of PostgreSQL's 200 connections.
+  DB_POOL_SIZE: "5"
+  HASH_CONCURRENCY: "1"
+  TRUST_FORWARDED_FOR: "true"
+  WEBSITE_URL: http://localhost:8080
+---
+apiVersion: v1
+kind: Service
+metadata: { name: backend-auth, labels: { app: backend-auth } }
+spec:
+  selector: { app: backend-auth }
+  ports: [{ name: http, port: 8000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: backend-auth }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: backend-auth } }
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  template:
+    metadata: { labels: { app: backend-auth, database: allowed, observed: "true" } }
+    spec:
+      automountServiceAccountToken: false
+      # preStop 6 s + up to 15 s for open requests, with a margin
+      terminationGracePeriodSeconds: 25
+      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: backend-auth
+          image: kavach-pay/backend:0.2.0
+          imagePullPolicy: IfNotPresent
+          args: [serve]
+          envFrom: [{ secretRef: { name: backend } }, { configMapRef: { name: backend } }]
+          env:
+            - { name: SERVICE, value: auth }
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+          ports:
+            - { name: http, containerPort: 8000 }
+            - { name: ops, containerPort: 9000 }
+          startupProbe:
+            httpGet: { path: /livez, port: ops }
+            periodSeconds: 1
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: { path: /livez, port: ops }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet: { path: /readyz, port: ops }
+            periodSeconds: 2
+            timeoutSeconds: 3
+          lifecycle:
+            # Other nodes stop sending traffic, and Kavach reads the last measurements.
+            preStop: { exec: { command: [sleep, "6"] } }
+          resources:
+            # The same for every scaling strategy.
+            requests: { cpu: 250m, memory: 160Mi }
+            limits: { cpu: 500m, memory: 224Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: backend-payments, labels: { app: backend-payments } }
+spec:
+  selector: { app: backend-payments }
+  ports: [{ name: http, port: 8000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: backend-payments }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: backend-payments } }
+  strategy: { rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  template:
+    metadata: { labels: { app: backend-payments, database: allowed, observed: "true" } }
+    spec:
+      automountServiceAccountToken: false
+      # preStop 6 s + up to 15 s for open requests, with a margin
+      terminationGracePeriodSeconds: 25
+      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: backend-payments
+          image: kavach-pay/backend:0.2.0
+          imagePullPolicy: IfNotPresent
+          args: [serve]
+          envFrom: [{ secretRef: { name: backend } }, { configMapRef: { name: backend } }]
+          env:
+            - { name: SERVICE, value: payments }
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+          ports:
+            - { name: http, containerPort: 8000 }
+            - { name: ops, containerPort: 9000 }
+          startupProbe:
+            httpGet: { path: /livez, port: ops }
+            periodSeconds: 1
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: { path: /livez, port: ops }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet: { path: /readyz, port: ops }
+            periodSeconds: 2
+            timeoutSeconds: 3
+          lifecycle:
+            # Other nodes stop sending traffic, and Kavach reads the last measurements.
+            preStop: { exec: { command: [sleep, "6"] } }
+          resources:
+            # The same for every scaling strategy.
+            requests: { cpu: 250m, memory: 160Mi }
+            limits: { cpu: 500m, memory: 224Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: backend-webhooks }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: backend-webhooks } }
+  template:
+    metadata: { labels: { app: backend-webhooks, database: allowed } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: worker
+          image: kavach-pay/backend:0.2.0
+          imagePullPolicy: IfNotPresent
+          args: [worker]
+          envFrom: [{ secretRef: { name: backend } }, { configMapRef: { name: backend } }]
+          resources:
+            requests: { cpu: 20m, memory: 96Mi }
+            limits: { cpu: 200m, memory: 160Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: backend-clean-up }
+spec:
+  schedule: "17 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata: { labels: { database: allowed } }
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+          containers:
+            - name: clean-up
+              image: kavach-pay/backend:0.2.0
+              imagePullPolicy: IfNotPresent
+              args: [clean-up]
+              envFrom: [{ secretRef: { name: backend } }, { configMapRef: { name: backend } }]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }

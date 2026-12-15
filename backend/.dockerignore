@@ -2,4 +2,5 @@
 !pyproject.toml
 !uv.lock
 !src
+!migrations
 **/__pycache__

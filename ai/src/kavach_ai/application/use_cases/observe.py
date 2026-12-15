@@ -36,7 +36,7 @@ def join(
         ready=len(workload.ready),
         starting=len(workload.starting),
         wanted=workload.wanted,
-        cpu=resources.cpu,
+        cpu=sum(r.cpu_ms for r in readings) / 1000 / seconds if readings else None,
         throttled=resources.throttled,
         memory=resources.memory,
         db_wait_ms=resources.db_wait_ms,

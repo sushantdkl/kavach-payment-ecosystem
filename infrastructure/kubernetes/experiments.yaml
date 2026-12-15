@@ -1,0 +1,32 @@
+# Not part of the product. Scripted customers for the study; started by scripts/campaign.py.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: experiments }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: experiments }
+rules:
+  - { apiGroups: [""], resources: [pods], verbs: [list] }
+  - { apiGroups: [autoscaling], resources: [horizontalpodautoscalers], verbs: [create, list] }
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    resourceNames: [backend-auth, backend-payments]
+    verbs: [delete]
+  - apiGroups: [apps]
+    resources: [deployments, deployments/scale]
+    resourceNames: [backend-auth, backend-payments]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: experiments }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: experiments }
+subjects: [{ kind: ServiceAccount, name: experiments }]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: experiments }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 10Gi } }

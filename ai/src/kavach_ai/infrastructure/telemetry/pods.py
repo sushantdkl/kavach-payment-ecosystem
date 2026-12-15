@@ -53,7 +53,7 @@ class PodTelemetry:
             body = reply.json()
             if before and body["started_id"] != before["id"]:
                 # The process restarted: its counters began again at 0.
-                before, after = {"id": body["started_id"], "arrivals": {}}, 0
+                before, after = {"id": body["started_id"], "arrivals": {}, "cpu_ms": 0}, 0
                 continue
             column = {name: i for i, name in enumerate(body["fields"])}
             for row in body["observations"]:
@@ -71,6 +71,7 @@ class PodTelemetry:
             "id": body["started_id"],
             "last": after,
             "arrivals": body["arrivals"],
+            "cpu_ms": body["cpu_ms"],
         }
         return PodReading(
             pod=pod.name,
@@ -82,6 +83,8 @@ class PodTelemetry:
             durations_ms=durations,
             refused=refused,
             failed=failed,
+            # What a new pod used to start is not the cost of serving customers.
+            cpu_ms=body["cpu_ms"] - before["cpu_ms"] if before else 0,
             # After a missed reading the counts cover two windows, so this one is not complete.
             lost=lost + missed,
         )
@@ -91,7 +94,6 @@ class PodTelemetry:
         box = f'{pods},container="{service}"'
         cfs = "container_cpu_cfs"
         queries = (
-            f"sum(rate(container_cpu_usage_seconds_total{{{box}}}[30s]))",
             f"sum(increase({cfs}_throttled_periods_total{{{box}}}[30s]))"
             f" / sum(increase({cfs}_periods_total{{{box}}}[30s]))",
             f"sum(container_memory_working_set_bytes{{{box}}})",

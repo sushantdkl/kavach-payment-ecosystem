@@ -41,6 +41,7 @@ class PodReading:
     durations_ms: list[float]
     refused: int
     failed: int
+    cpu_ms: float = 0.0  # processor time used
     lost: int = 0
 
 
@@ -48,7 +49,6 @@ class PodReading:
 class Resources:
     """From Prometheus. Each is None when it could not be read."""
 
-    cpu: float | None = None
     throttled: float | None = None
     memory: float | None = None
     db_wait_ms: float | None = None

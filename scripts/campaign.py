@@ -1,0 +1,124 @@
+"""Start and watch experiments in the cluster.
+
+python scripts/campaign.py start smoke costs             run these commands one after another
+python scripts/campaign.py start collect BLOCKS=20       with settings, see experiments/__main__.py
+python scripts/campaign.py logs | stop | status
+"""
+
+import json
+import sys
+
+from cluster import KIND, KUBERNETES, NAME, VERSION, kubectl, run
+
+JOB = "campaign"
+IMAGE = f"{NAME}/experiments:{VERSION}"
+STAFF = "customer99999@sandbox.example"
+
+
+def start(arguments: list[str]) -> None:
+    commands = [a for a in arguments if "=" not in a]
+    settings = dict(a.split("=", 1) for a in arguments if "=" in a)
+    if kubectl("get", "job", JOB, "-o", "jsonpath={.status.active}", quiet=True) == "1":
+        sys.exit("A campaign is running. Stop it first.")
+    run("docker", "build", "-q", "-t", IMAGE, "experiments")
+    run(KIND, "load", "docker-image", IMAGE, "--name", NAME)
+    kubectl("apply", "-f", str(KUBERNETES / "experiments.yaml"))
+    kubectl("delete", "job", JOB, "--ignore-not-found")
+    commit = run("git", "rev-parse", "HEAD", quiet=True).strip()
+    if run("git", "status", "--porcelain", quiet=True).strip():
+        commit += "-with-changes"
+    settings |= {"GIT_COMMIT": commit, "DISK": "/data"}
+    body = {
+        "apiVersion": "batch/v1",
+        "kind": "Job",
+        "metadata": {"name": JOB},
+        "spec": {
+            "backoffLimit": 20,  # after a restart of the computer it goes on where it stopped
+            "template": {
+                "metadata": {"labels": {"app": JOB, "database": "allowed"}},
+                "spec": {
+                    "restartPolicy": "OnFailure",
+                    "serviceAccountName": "experiments",
+                    "securityContext": {"runAsNonRoot": True, "fsGroup": 10001},
+                    "initContainers": [
+                        {
+                            "name": "own-disk",
+                            "image": "postgres:17-alpine",
+                            "command": ["chown", "10001:10001", "/data"],
+                            "securityContext": {"runAsUser": 0, "runAsNonRoot": False},
+                            "volumeMounts": [{"name": "data", "mountPath": "/data"}],
+                        }
+                    ],
+                    "containers": [
+                        {
+                            "name": JOB,
+                            "image": IMAGE,
+                            "imagePullPolicy": "IfNotPresent",
+                            "args": commands,
+                            "envFrom": [{"secretRef": {"name": "ai"}}],
+                            "env": [{"name": k, "value": v} for k, v in settings.items()],
+                            "resources": {
+                                "requests": {"cpu": "500m", "memory": "256Mi"},
+                                "limits": {"memory": "1Gi"},
+                            },
+                            "volumeMounts": [{"name": "data", "mountPath": "/data"}],
+                        }
+                    ],
+                    "volumes": [
+                        {"name": "data", "persistentVolumeClaim": {"claimName": "experiments"}}
+                    ],
+                },
+            },
+        },
+    }
+    kubectl("create", "-f", "-", stdin=json.dumps(body))
+    print("started; follow it with: python scripts/campaign.py logs")
+
+
+def staff() -> None:
+    """The member of staff who approves sandbox shops. Needs the account, which `start` creates."""
+    command = ["python", "-m", "kavach_pay", "make-administrator", STAFF]
+    overrides = {
+        "spec": {
+            "containers": [
+                {
+                    "name": "staff",
+                    "image": f"{NAME}/backend:{VERSION}",
+                    "imagePullPolicy": "IfNotPresent",
+                    "command": command,
+                    "envFrom": [{"secretRef": {"name": "backend-owner"}}],
+                }
+            ]
+        }
+    }
+    kubectl(
+        "run", "staff", "--rm", "-i", "--restart=Never", f"--image={NAME}/backend:{VERSION}",
+        "--labels=database=allowed", f"--overrides={json.dumps(overrides)}",
+    )  # fmt: skip
+
+
+def status() -> None:
+    kubectl("get", "pods", "-l", f"app={JOB}")
+    query = (
+        "SELECT purpose, family, strategy, count(*) AS runs, count(*) FILTER (WHERE valid) AS valid,"
+        " max(finished_at) AS last FROM kavach.runs GROUP BY 1, 2, 3 ORDER BY 1, 2, 3"
+    )
+    kubectl(
+        "exec", "postgres-0", "--", "psql", "-U", "kavach_owner", "-d", "kavach_ai_db", "-c", query
+    )
+
+
+if __name__ == "__main__":
+    command, *rest = sys.argv[1:] or [""]
+    if command == "start" and rest:
+        start(rest)
+    elif command == "logs":
+        kubectl("logs", "-f", f"job/{JOB}", "--tail=40")
+    elif command == "stop":
+        kubectl("delete", "job", JOB, "--ignore-not-found")
+    elif command == "staff":
+        staff()
+    elif command == "status":
+        status()
+    else:
+        sys.exit(__doc__)

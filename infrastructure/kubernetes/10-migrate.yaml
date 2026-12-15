@@ -1,0 +1,54 @@
+# Runs with the owner's password. The services themselves never see it.
+apiVersion: batch/v1
+kind: Job
+metadata: { name: backend-migrate }
+spec:
+  backoffLimit: 5
+  template:
+    metadata: { labels: { database: allowed } }
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: migrate
+          image: kavach-pay/backend:0.2.0
+          imagePullPolicy: IfNotPresent
+          args: [migrate]
+          envFrom: [{ secretRef: { name: backend-owner } }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: batch/v1
+kind: Job
+metadata: { name: ai-migrate }
+spec:
+  backoffLimit: 5
+  template:
+    metadata: { labels: { database: allowed } }
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      initContainers:
+        - name: create
+          image: kavach-pay/ai:0.2.0
+          imagePullPolicy: IfNotPresent
+          args: [create-database]
+          envFrom: [{ secretRef: { name: ai-owner } }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+      containers:
+        - name: migrate
+          image: kavach-pay/ai:0.2.0
+          imagePullPolicy: IfNotPresent
+          args: [migrate]
+          envFrom: [{ secretRef: { name: ai-owner } }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }

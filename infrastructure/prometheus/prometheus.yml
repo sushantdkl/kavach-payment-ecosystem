@@ -1,0 +1,34 @@
+# Independent measurements: the HPA baseline, Grafana and checks of Kavach's own numbers use these.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 15s
+scrape_configs:
+  - job_name: backend
+    kubernetes_sd_configs: [{ role: pod, namespaces: { names: [kavach-pay] } }]
+    relabel_configs:
+      - { source_labels: [__meta_kubernetes_pod_label_observed], regex: "true", action: keep }
+      - { source_labels: [__meta_kubernetes_pod_container_port_name], regex: ops, action: keep }
+      - { source_labels: [__meta_kubernetes_namespace], target_label: namespace }
+      - { source_labels: [__meta_kubernetes_pod_name], target_label: pod }
+      - { source_labels: [__meta_kubernetes_pod_label_app], target_label: app }
+  - job_name: kavach
+    kubernetes_sd_configs: [{ role: pod, namespaces: { names: [kavach-pay] } }]
+    relabel_configs:
+      - { source_labels: [__meta_kubernetes_pod_label_app], regex: ai-controller, action: keep }
+      - { source_labels: [__meta_kubernetes_pod_container_port_name], regex: ops, action: keep }
+  - job_name: containers
+    scheme: https
+    metrics_path: /metrics/cadvisor
+    kubernetes_sd_configs: [{ role: node }]
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+      insecure_skip_verify: true  # kind signs the kubelet's certificate itself
+    bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    metric_relabel_configs:
+      - { source_labels: [namespace], regex: kavach-pay, action: keep }
+      - source_labels: [__name__]
+        regex: container_(cpu_usage_seconds_total|cpu_cfs_(throttled_)?periods_total|memory_working_set_bytes)
+        action: keep
+      - { source_labels: [container], regex: POD|, action: drop }
+  - job_name: kubernetes-state
+    static_configs: [{ targets: ["kube-state-metrics:8080"] }]

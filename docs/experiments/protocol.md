@@ -85,4 +85,5 @@ All of them were made before the first tuning or comparison run.
 1. **15 December 2026: turbo off.** The processor slowed down sharply under load. Steps 1 to 4 were measured again at
    base speed, with lower rates in step 2. Objectives, plans, strategies and the analysis did not change.
 2. **15 December 2026: invalid collection runs are repeated** twice at most, as rule 3 already said for comparisons.
-
+3. **15 December 2026: the horizon is 20 s instead of 15 s**, by the rule of step 3. At base speed the slowest pod
+   start was 11.5 s. `study` also judges 20 s. No model had been trained before this change.

@@ -1,6 +1,6 @@
 # Verification checklist
 
-**225 of 280 done**, 17 partly, 38 open. An item counts as done only if the named test, file or measurement shows it.
+**227 of 280 done**, 16 partly, 37 open. An item counts as done only if the named test, file or measurement shows it.
 Paths without a folder are inside `docs/`, `backend/` or `ai/`.
 
 
@@ -153,7 +153,7 @@ Paths without a folder are inside `docs/`, `backend/` or `ai/`.
 | No fabricated benchmark results | Done | None |
 | Sufficient genuine data available for training | **Open** | Collection follows capacity |
 
-## 8. Workload forecasting — Machine Learning (13/20)
+## 8. Workload forecasting — Machine Learning (14/20)
 
 | Item | State | Evidence |
 |---|---|---|
@@ -169,7 +169,7 @@ Paths without a folder are inside `docs/`, `backend/` or `ai/`.
 | Models trained on actual system data | **Open** | Follows collection |
 | Chronological dataset splitting | Done | test_split_is_chronological_and_keeps_runs_whole |
 | Temporal data leakage prevented | Done | test_examples_never_cross_a_gap, test_features_cannot_see_the_future |
-| Prediction horizon based on pod readiness time | **Open** | Pod start is measured after capacity |
+| Prediction horizon based on pod readiness time | Done | 11.5 s slowest start plus one 5 s measurement: 20 s, forecasting.md |
 | MAE calculated | Done | accuracy.py, checked against known values |
 | RMSE calculated | Done | accuracy.py |
 | sMAPE calculated | Done | accuracy.py |
@@ -196,7 +196,7 @@ Paths without a folder are inside `docs/`, `backend/` or `ai/`.
 | Anomalies not automatically treated as confirmed attacks | Done | Shown as *unusual*; blocks nobody |
 | Resource protection safeguards implemented | Done | Smaller steps, maximum, budget |
 
-## 10. Adaptive resource headroom (9/12)
+## 10. Adaptive resource headroom (10/12)
 
 | Item | State | Evidence |
 |---|---|---|
@@ -207,7 +207,7 @@ Paths without a folder are inside `docs/`, `backend/` or `ai/`.
 | Adaptive headroom implemented | Done | headroom.py |
 | Forecast uncertainty considered | Done | Learns from misses of the forecast |
 | Workload volatility considered | Done | The spread of recent errors |
-| Pod readiness delays considered | Partly | Formula uses the horizon; value follows the measurement |
+| Pod readiness delays considered | Done | Horizon of 20 s follows 40 measured starts |
 | Small spikes handled without unnecessary scaling | Done | test_a_noisy_load_does_not_make_the_pods_flap |
 | Sustained demand triggers appropriate scaling | Done | test_policies.py |
 | Database bottlenecks considered | Done | test_pods_that_cannot_start_and_a_full_database_stop_growth |

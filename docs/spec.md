@@ -45,7 +45,7 @@ DDoS protection, node or multi-region scaling, deep learning, reinforcement lear
 |---|---|
 | K1 | Collect per-service application, container and Kubernetes measurements every 5 s ([why](adr/0012-read-pods-directly.md)) |
 | K2 | Measure safe capacity per pod, per service, before any model is used |
-| K3 | Forecast at 5, 10, 15, 30 and 60 s; compare three simple rules, Random Forest and XGBoost |
+| K3 | Forecast at 5, 10, 15, 20, 30 and 60 s; compare three simple rules, Random Forest and XGBoost |
 | K4 | Fixed and adaptive headroom |
 | K5 | Burst rules and anomaly score, reported separately from demand |
 | K6 | OFF, SHADOW and ACTIVE modes, plus manual override |

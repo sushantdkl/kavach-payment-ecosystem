@@ -32,7 +32,7 @@ data:
   SERVICES: backend-auth,backend-payments
   NAMESPACE: kavach-pay
   BUDGET_CORES: "6"
-  HORIZON: "3"
+  HORIZON: "4"  # 20 s: one measurement and the slowest measured pod start, 11.5 s
   OMP_NUM_THREADS: "1"
 ---
 apiVersion: v1

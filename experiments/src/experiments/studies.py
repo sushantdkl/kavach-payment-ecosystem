@@ -31,7 +31,7 @@ from kavach_ai.infrastructure.forecasting.learners import Learners
 from kavach_ai.infrastructure.persistence.store import Store, connect
 
 log = logging.getLogger("experiments")
-HORIZONS = (1, 2, 3, 6, 12)  # windows: 5, 10, 15, 30 and 60 seconds
+HORIZONS = (1, 2, 3, 4, 6, 12)  # windows: 5, 10, 15, 20, 30 and 60 seconds
 BLOCK = 9  # episodes: every family once
 
 
@@ -167,7 +167,7 @@ def save(found: dict[str, Any], folder: Path) -> Path:
 async def main(services: Sequence[str], folder: Path) -> None:
     for service in services:
         log.info(
-            "saved %s", save(await study(service, int(os.environ.get("HORIZON", "3"))), folder)
+            "saved %s", save(await study(service, int(os.environ.get("HORIZON", "4"))), folder)
         )
 
 

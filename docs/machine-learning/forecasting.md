@@ -9,6 +9,9 @@
 The horizon `h` covers one measurement, one decision and the measured start time of a pod. Forecasting further
 would be harder and gain nothing.
 
+Measured on 15 December 2026, 40 starts: median 8.4 to 9.2 s, slowest 11.5 s. With one measurement of 5 s that is
+16.5 s, so `h` is 4 windows, 20 s.
+
 Why the *change*, relative to the recent mean? A tree answers with averages of what it saw in training. It can never
 predict 500 if it only saw 300. "Twice as much as now" can be learned at 50 and used at 500.
 

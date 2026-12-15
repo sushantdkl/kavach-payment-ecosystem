@@ -215,7 +215,7 @@ async def components(lab: Lab) -> None:
 async def study(lab: Lab) -> None:
     """No load: only calculations on what `collect` recorded."""
     for service in SERVICES:
-        found = await studies.study(service, int(os.environ.get("HORIZON", "3")))
+        found = await studies.study(service, int(os.environ.get("HORIZON", "4")))
         log.info("saved %s", studies.save(found, lab.disk / "studies"))
 
 

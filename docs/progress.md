@@ -7,8 +7,9 @@
 | Kavach: measuring, forecasting, deciding, scaling, training | Built and tested; waits for recorded data |
 | Docker, Kubernetes, Prometheus, Grafana | Running |
 | Endpoint costs | Measured |
-| Capacity, pod start, agreement with Prometheus | Being measured |
-| Training data, offline studies | Next |
+| Capacity, pod start, agreement with Prometheus | Measured |
+| Training data | Being collected |
+| Offline studies | Next |
 | Tuning, comparison, components | After that, by the frozen [protocol](experiments/protocol.md) |
 
 ## Journal
@@ -39,3 +40,19 @@
   ten minutes with both services the speed stayed at 98.8% of 2.1 GHz and the client's P99 delay was 10 ms instead of
   over 2,000 ms. One pause of about two seconds remained. Costs, capacity, pod start and agreement are measured again,
   because the first values belong to another speed. Those are kept in `data/results/full-speed`.
+
+### 2026-12-15, measured at base speed
+
+| | Sign-in service | Payment service |
+|---|---|---|
+| Highest safe rate of one pod, three repeats | 5.8, 7.7, 6.5 per second | 22.1, 22.1, 26.2 per second |
+| Planned rate (80% of the median) | 5.2 | 17.7 |
+| Pod start, median and slowest of 20 | 8.4 s, 11.5 s | 8.4 to 9.2 s, 10.3 s |
+| P95, ours and Prometheus | 208.5 and 201.9 ms | 103.3 and 99.7 ms |
+| P99, ours and Prometheus | 382.5 and 322.1 ms | 282.9 and 269.2 ms |
+
+- One of 32 runs was invalid and repeated. The processor kept its speed in all readings.
+- Prometheus differs most at P99 of the sign-in service, by 16%. It estimates inside buckets; we keep each duration.
+- A pod now starts too slowly for a forecast of 15 s, so the horizon became 20 s.
+- At low load the sign-in service already needs about 240 ms at P95, because of its password hash. Its objective of
+  300 ms leaves little room. It was fixed earlier and stays.

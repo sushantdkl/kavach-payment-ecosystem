@@ -1,0 +1,54 @@
+{
+ "backend-auth": {
+  "requests_ours": 1756,
+  "requests_prometheus": 1760.7222001715543,
+  "percentiles": {
+   "50": {
+    "ours_ms": 14.224,
+    "prometheus_ms": 19.06807022139182,
+    "average_of_pods_ms": 14.252333333333334
+   },
+   "95": {
+    "ours_ms": 208.546,
+    "prometheus_ms": 201.87641837523873,
+    "average_of_pods_ms": 203.78533333333334
+   },
+   "99": {
+    "ours_ms": 382.482,
+    "prometheus_ms": 322.1452917035898,
+    "average_of_pods_ms": 353.454
+   }
+  },
+  "requests_per_pod": {
+   "backend-auth-8665b66884-dlqvm": 615,
+   "backend-auth-8665b66884-hcms2": 523,
+   "backend-auth-8665b66884-sspwp": 618
+  }
+ },
+ "backend-payments": {
+  "requests_ours": 5882,
+  "requests_prometheus": 5928.426961143628,
+  "percentiles": {
+   "50": {
+    "ours_ms": 20.738,
+    "prometheus_ms": 21.873045346556452,
+    "average_of_pods_ms": 20.69066666666667
+   },
+   "95": {
+    "ours_ms": 103.316,
+    "prometheus_ms": 99.71702139464975,
+    "average_of_pods_ms": 104.79866666666668
+   },
+   "99": {
+    "ours_ms": 282.855,
+    "prometheus_ms": 269.1669664312689,
+    "average_of_pods_ms": 286.7046666666667
+   }
+  },
+  "requests_per_pod": {
+   "backend-payments-6f76dbff89-d8xxp": 1972,
+   "backend-payments-6f76dbff89-l6ztt": 1932,
+   "backend-payments-6f76dbff89-lfsd8": 1978
+  }
+ }
+}

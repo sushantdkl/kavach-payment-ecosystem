@@ -25,7 +25,7 @@ class Settings(BaseSettings):
 
     # Trainer
     # Windows ahead. The shortest that covers one measurement, one decision and a pod's start.
-    horizon: int = Field(3, ge=1, le=24)
+    horizon: int = Field(4, ge=1, le=24)
     check_seconds: int = Field(60, ge=5)
     threads: int = Field(1, ge=1, le=8)
 

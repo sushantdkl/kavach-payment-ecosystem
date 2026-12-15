@@ -16,8 +16,9 @@
 9. **Unusual is not malicious.** The detector is judged on planned attack-like requests sent to our own cluster.
 10. **The processor runs at its base speed.** With turbo on it sometimes fell from about 3.6 to 0.4 GHz for a few
     seconds under load, which stopped everything. Turbo is off for all recorded runs, so absolute capacities are lower
-    than this laptop could reach. Pauses of about two seconds, seen as slow database waits, still happen now and then.
-    Their cause is not proven. They can meet any strategy, and random order and repetition spread them.
+    than this laptop could reach. Pauses of two to four seconds still happen now and then.
+    Windows was short of memory and once its disk needed 100 ms instead of 1 ms per write for five seconds. That is
+    the likely cause, but it was not proven. They can meet any strategy, and random order and repetition spread them.
 11. **Literature review by one person**, mostly from abstracts and selected passages.
 
 ## Of the payment platform

@@ -56,3 +56,6 @@
 - A pod now starts too slowly for a forecast of 15 s, so the horizon became 20 s.
 - At low load the sign-in service already needs about 240 ms at P95, because of its password hash. Its objective of
   300 ms leaves little room. It was fixed earlier and stays.
+- **The ledger check would have stopped working.** It took 7 s with 175,000 entries and requests end after 10 s. A browser
+  test found it. This one request may now take two minutes. All entries agreed.
+- All 13 browser tests pass against the cluster, and the new parts of the dashboard were looked at.

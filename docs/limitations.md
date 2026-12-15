@@ -14,8 +14,10 @@
 7. **Five repetitions.** One kind of demand alone cannot show significance ([protocol](experiments/protocol.md)).
 8. **The service objective and the families of demand are our choice.** Others could favour another strategy.
 9. **Unusual is not malicious.** The detector is judged on planned attack-like requests sent to our own cluster.
-10. **The laptop slows itself down.** Under load its processor sometimes fell from about 3.6 to 0.4 GHz for a few
-    seconds, which stops every pod and the scripted customers. Runs in which our client was late are invalid.
+10. **The processor runs at its base speed.** With turbo on it sometimes fell from about 3.6 to 0.4 GHz for a few
+    seconds under load, which stopped everything. Turbo is off for all recorded runs, so absolute capacities are lower
+    than this laptop could reach. Pauses of about two seconds, seen as slow database waits, still happen now and then.
+    Their cause is not proven. They can meet any strategy, and random order and repetition spread them.
 11. **Literature review by one person**, mostly from abstracts and selected passages.
 
 ## Of the payment platform

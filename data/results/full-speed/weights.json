@@ -1,0 +1,10 @@
+[{"service":"backend-auth","endpoint":"POST /v1/auth/login","cpu_ms":44.2195166654802,"weight":2.1280007389467044,"measured_at":"2026-12-15T07:51:26.025148+00:00"}, 
+ {"service":"backend-auth","endpoint":"GET /v1/auth/validate","cpu_ms":4.746934467306647,"weight":0.22843940449592948,"measured_at":"2026-12-15T07:51:26.02815+00:00"}, 
+ {"service":"backend-auth","endpoint":"POST /v1/auth/refresh","cpu_ms":5.714972794690723,"weight":0.27502485886861755,"measured_at":"2026-12-15T07:51:26.030295+00:00"}, 
+ {"service":"backend-auth","endpoint":"POST /v1/auth/logout","cpu_ms":6.34329566027316,"weight":0.3052619944839038,"measured_at":"2026-12-15T07:51:26.032225+00:00"}, 
+ {"service":"backend-payments","endpoint":"GET /v1/wallet","cpu_ms":5.500335695771078,"weight":0.6984745504347675,"measured_at":"2026-12-15T07:58:58.274324+00:00"}, 
+ {"service":"backend-payments","endpoint":"GET /v1/transactions","cpu_ms":5.872870393433419,"weight":0.7457818458187773,"measured_at":"2026-12-15T07:58:58.277793+00:00"}, 
+ {"service":"backend-payments","endpoint":"POST /v1/transfers","cpu_ms":10.94038454772355,"weight":1.3892934179326357,"measured_at":"2026-12-15T07:58:58.28204+00:00"}, 
+ {"service":"backend-payments","endpoint":"POST /v1/merchant/payments","cpu_ms":9.635086386789995,"weight":1.2235367084208206,"measured_at":"2026-12-15T07:58:58.284973+00:00"}, 
+ {"service":"backend-payments","endpoint":"GET /v1/payments/{reference}","cpu_ms":5.709753340243308,"weight":0.7250679991197833,"measured_at":"2026-12-15T07:58:58.28757+00:00"}, 
+ {"service":"backend-payments","endpoint":"POST /v1/payments/{reference}/pay","cpu_ms":11.471473010829671,"weight":1.456735078956043,"measured_at":"2026-12-15T07:58:58.290477+00:00"}]

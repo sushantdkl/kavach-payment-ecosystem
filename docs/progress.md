@@ -35,3 +35,7 @@
 - **Everything froze for seconds under load.** Memory, disk, database and single programs were ruled out one by one.
   Windows' counters then showed the processor falling from about 171% to 19% of its 2.1 GHz base speed. The collection
   was stopped. Its first runs were already marked invalid, because the client was late.
+- **Turbo was switched off.** A limit of 99% changed nothing on this processor; the boost mode setting did. In a test of
+  ten minutes with both services the speed stayed at 98.8% of 2.1 GHz and the client's P99 delay was 10 ms instead of
+  over 2,000 ms. One pause of about two seconds remained. Costs, capacity, pod start and agreement are measured again,
+  because the first values belong to another speed. Those are kept in `data/results/full-speed`.

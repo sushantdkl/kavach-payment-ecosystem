@@ -80,4 +80,9 @@ Fewer failed windows with more pods is not simply better. Both numbers are alway
 
 ## Deviations
 
-None so far.
+All of them were made before the first tuning or comparison run.
+
+1. **15 December 2026: turbo off.** The processor slowed down sharply under load. Steps 1 to 4 were measured again at
+   base speed, with lower rates in step 2. Objectives, plans, strategies and the analysis did not change.
+2. **15 December 2026: invalid collection runs are repeated** twice at most, as rule 3 already said for comparisons.
+

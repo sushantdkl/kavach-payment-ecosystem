@@ -1,4 +1,4 @@
-import type { Tokens } from "./auth";
+import type { Tokens } from "@/types/payment";
 
 export const ACCESS = "kavach_access";
 export const REFRESH = "kavach_refresh";

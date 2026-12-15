@@ -1,5 +1,6 @@
 """Measures what requests cost and how much one pod can serve, before any model is used."""
 
+import asyncio
 import logging
 
 from kavach_ai.domain.policies.capacity import Level, Objective, highest_safe, safe_capacity
@@ -17,6 +18,26 @@ def constant(level: float, seconds: int) -> Plan:
     return Plan("constant", 1, seconds, [level] * seconds)
 
 
+# What each action calls, measured in this order. Later ones sometimes need an earlier one first
+# (nobody can sign out without signing in), and that known cost is taken off.
+ENDPOINTS = {
+    "backend-auth": {
+        "login": "POST /v1/auth/login",
+        "validate": "GET /v1/auth/validate",
+        "renew": "POST /v1/auth/refresh",
+        "logout": "POST /v1/auth/logout",
+    },
+    "backend-payments": {
+        "wallet": "GET /v1/wallet",
+        "history": "GET /v1/transactions",
+        "transfer": "POST /v1/transfers",
+        "ask": "POST /v1/merchant/payments",
+        "look": "GET /v1/payments/{reference}",
+        "pay": "POST /v1/payments/{reference}/pay",
+    },
+}
+
+
 async def costs(lab: Lab, service: str, rates: dict[str, float], seconds: int = 60) -> None:
     """Processor time per request of each endpoint, above what an idle pod uses.
 
@@ -24,41 +45,20 @@ async def costs(lab: Lab, service: str, rates: dict[str, float], seconds: int = 
     of the usual mix, so the usual mix has a weight of 1 per request."""
     await lab.strategy(service, "static-1", 8)
     await lab.settle(service, 1)
-    shares = MIXES[service]
-    endpoints: dict[str, tuple[float, float]] = {}
-    for action in shares:
-        mix = {action: 1}
+    await asyncio.sleep(30)  # nobody is served: this is what an idle pod uses
+    found: dict[str, float] = {}
+    for action, endpoint in ENDPOINTS[service].items():
         rate = rates.get(action, rates["other"])
-        result = await lab.run(
-            f"cost-{service}-{action}-{await _next(lab, f'cost-{service}-{action}')}",
-            "capacity",
-            "static-1",
-            {service: (constant(1.0, seconds), rate)},
-            {"mix": mix},
-            mixes={service: mix},
-        )
-        rows = await lab.pool.fetch(
-            """SELECT cpu, seconds, endpoints FROM kavach.windows w
-               JOIN kavach.runs r ON r.id = w.run_id
-               WHERE r.id = $1 AND service = $2 AND cpu IS NOT NULL
-                 AND ended_at > r.started_at + interval '10 seconds'""",
-            result["id"],
-            service,
-        )
-        counts: dict[str, int] = {}
-        for row in rows:
-            for name, count in row["endpoints"].items():
-                counts[name] = counts.get(name, 0) + count
-        main = max(counts, key=lambda n: counts[n])
-        used = sum(r["cpu"] * r["seconds"] for r in rows) * 1000
-        idle = await _idle(lab, service) * sum(r["seconds"] for r in rows) * 1000
-        # Other endpoints appear only as a few renewals; their cost is within the rounding.
-        cost = max((used - idle) / sum(counts.values()), 0.05)
-        endpoints[main] = (cost, shares[action])
-        log.info("%s costs %.2f ms of processor time", main, cost)
-    total = sum(share for _, share in endpoints.values())
-    standard = sum(cost * share for cost, share in endpoints.values()) / total
-    for name, (cost, _) in endpoints.items():
+        counts, used, time = await _alone(lab, service, action, rate, seconds)
+        known = sum(found.get(name, 0.0) * n for name, n in counts.items() if name != endpoint)
+        idle = await _idle(lab, service) * time * 1000
+        if counts.get(endpoint, 0) < 100:
+            raise RuntimeError(f"{action}: only {counts.get(endpoint, 0)} requests were measured")
+        found[endpoint] = max((used - idle - known) / counts[endpoint], 0.05)
+        log.info("%s costs %.2f ms of processor time %s", endpoint, found[endpoint], counts)
+    shares = {ENDPOINTS[service][action]: share for action, share in MIXES[service].items()}
+    standard = sum(found[name] * share for name, share in shares.items()) / sum(shares.values())
+    for name, cost in found.items():
         await lab.pool.execute(
             """INSERT INTO kavach.weights (service, endpoint, cpu_ms, weight)
                VALUES ($1, $2, $3, $4) ON CONFLICT (service, endpoint) DO UPDATE SET
@@ -68,6 +68,42 @@ async def costs(lab: Lab, service: str, rates: dict[str, float], seconds: int = 
             cost,
             cost / standard,
         )
+
+
+async def _alone(
+    lab: Lab, service: str, action: str, rate: float, seconds: int
+) -> tuple[dict[str, int], float, float]:
+    """Requests per endpoint, processor milliseconds and seconds of one run with one action."""
+    name = f"cost-{service}-{action}"
+    for _ in range(4):
+        run = await lab.run(
+            f"{name}-{await _next(lab, name)}",
+            "capacity",
+            "static-1",
+            {service: (constant(1.0, seconds), rate)},
+            mixes={service: {action: 1}},
+        )
+        if run["valid"]:
+            break
+    else:
+        raise RuntimeError(f"{name}: no valid run")
+    rows = await lab.pool.fetch(
+        """SELECT cpu, seconds, endpoints FROM kavach.windows w
+           JOIN kavach.runs r ON r.id = w.run_id
+           WHERE r.id = $1 AND service = $2 AND cpu IS NOT NULL
+             AND ended_at > r.started_at + interval '10 seconds'""",
+        run["id"],
+        service,
+    )
+    counts: dict[str, int] = {}
+    for row in rows:
+        for endpoint, count in row["endpoints"].items():
+            counts[endpoint] = counts.get(endpoint, 0) + count
+    return (
+        counts,
+        sum(r["cpu"] * r["seconds"] for r in rows) * 1000,
+        sum(r["seconds"] for r in rows),
+    )
 
 
 async def _idle(lab: Lab, service: str) -> float:
@@ -100,14 +136,20 @@ async def one_pod(
     for repeat in range(repeats):
         levels: list[Level] = []
         for rate in steps:
-            number = await _next(lab, f"capacity-{service}")
-            run = await lab.run(
-                f"capacity-{service}-{number}",
-                "capacity",
-                "static-1",
-                {service: (constant(1.0, 60 + WARM_UP), rate)},
-                {"repeat": repeat, "offered": rate},
-            )
+            for _ in range(4):  # a run that our own client spoiled says nothing about the pod
+                number = await _next(lab, f"capacity-{service}")
+                run = await lab.run(
+                    f"capacity-{service}-{number}",
+                    "capacity",
+                    "static-1",
+                    {service: (constant(1.0, 60 + WARM_UP), rate)},
+                    {"repeat": repeat, "offered": rate},
+                )
+                if run["valid"]:
+                    break
+                await lab.settle(service, 1)
+            else:
+                raise RuntimeError(f"{service}: no valid run at {rate} requests per second")
             level = await _level(lab, run, service, rate)
             levels.append(level)
             log.info("%s: %s keeps=%s", service, level, objective.holds(level))

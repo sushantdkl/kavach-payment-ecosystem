@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+/* The same names and values as the Figma variables. */
+@theme {
+  --color-bg: #f6f7f8;
+  --color-surface: #ffffff;
+  --color-sunken: #edeff1;
+  --color-border: #e1e4e7;
+  --color-text: #0f1315;
+  --color-muted: #59626a;
+  --color-ink: #0f1315;
+  --color-onink: #ffffff;
+  --color-accent: #0a5a6e;
+  --color-neg: #a6281f;
+  --color-neg-soft: #faeae8;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --font-sans: var(--font-instrument), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: 15px;
+    line-height: 22px;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1 {
+    font-size: 30px;
+    line-height: 36px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}

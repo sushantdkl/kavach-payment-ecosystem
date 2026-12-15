@@ -14,3 +14,8 @@ node_modules/
 dist/
 # Raw telemetry is immutable and large: store it outside git, commit its manifest.
 data/raw/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+# Downloaded tools, such as kind.exe
+.tools/

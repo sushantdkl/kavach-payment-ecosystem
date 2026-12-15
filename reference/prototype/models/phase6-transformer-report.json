@@ -1,0 +1,1663 @@
+{
+  "phase": "6-extension",
+  "generated_utc": "2026-09-28T05:03:33.161699+00:00",
+  "git_commit": "9c3b626a4d14e88cb5ad1659d83fef1d1ae4f631",
+  "model": "2-layer transformer encoder trained from scratch (not a language model)",
+  "architecture": {
+    "window_samples": 30,
+    "channels": [
+      "level",
+      "shape",
+      "change"
+    ],
+    "d_model": 32,
+    "heads": 4,
+    "layers": 2,
+    "feedforward": 64,
+    "parameters": 18502
+  },
+  "training": {
+    "seed": 240005,
+    "threads": 6,
+    "seconds": 337.8,
+    "epochs_run": 31,
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 1.0628804735771094,
+        "validation_macro_f1": 0.727766265682592
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.6005101165220179,
+        "validation_macro_f1": 0.7400272948653744
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.47544396008448564,
+        "validation_macro_f1": 0.7948555006199345
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.41052380267535765,
+        "validation_macro_f1": 0.8160474955268086
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.3824495804381896,
+        "validation_macro_f1": 0.8007004001963324
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.3697201538199824,
+        "validation_macro_f1": 0.8153317500800884
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.35295398549904344,
+        "validation_macro_f1": 0.8354974557315709
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.33057860587628224,
+        "validation_macro_f1": 0.8219603234995803
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.32784082410070114,
+        "validation_macro_f1": 0.818811624497437
+      },
+      {
+        "epoch": 10,
+        "train_loss": 0.31749289626497856,
+        "validation_macro_f1": 0.8393156368325876
+      },
+      {
+        "epoch": 11,
+        "train_loss": 0.3072286852213997,
+        "validation_macro_f1": 0.8282611976668509
+      },
+      {
+        "epoch": 12,
+        "train_loss": 0.2998010788158637,
+        "validation_macro_f1": 0.8289338470445605
+      },
+      {
+        "epoch": 13,
+        "train_loss": 0.29360679046502003,
+        "validation_macro_f1": 0.8373502665063218
+      },
+      {
+        "epoch": 14,
+        "train_loss": 0.28598607735202475,
+        "validation_macro_f1": 0.8511358306463737
+      },
+      {
+        "epoch": 15,
+        "train_loss": 0.27265908450707516,
+        "validation_macro_f1": 0.837656730746933
+      },
+      {
+        "epoch": 16,
+        "train_loss": 0.2845215675170297,
+        "validation_macro_f1": 0.8291496572371831
+      },
+      {
+        "epoch": 17,
+        "train_loss": 0.27024119571040167,
+        "validation_macro_f1": 0.8254590640186622
+      },
+      {
+        "epoch": 18,
+        "train_loss": 0.25790789930833014,
+        "validation_macro_f1": 0.8509731119298314
+      },
+      {
+        "epoch": 19,
+        "train_loss": 0.2592143644381741,
+        "validation_macro_f1": 0.8296421200246534
+      },
+      {
+        "epoch": 20,
+        "train_loss": 0.24745518404922887,
+        "validation_macro_f1": 0.85799569140628
+      },
+      {
+        "epoch": 21,
+        "train_loss": 0.24925565266671945,
+        "validation_macro_f1": 0.8422005521338286
+      },
+      {
+        "epoch": 22,
+        "train_loss": 0.2480905210967184,
+        "validation_macro_f1": 0.8623028934954869
+      },
+      {
+        "epoch": 23,
+        "train_loss": 0.24094792708629612,
+        "validation_macro_f1": 0.8517176867643923
+      },
+      {
+        "epoch": 24,
+        "train_loss": 0.23646907183853919,
+        "validation_macro_f1": 0.8460201141030556
+      },
+      {
+        "epoch": 25,
+        "train_loss": 0.23046502568006377,
+        "validation_macro_f1": 0.8664886843992242
+      },
+      {
+        "epoch": 26,
+        "train_loss": 0.2240190901476683,
+        "validation_macro_f1": 0.8581484963284348
+      },
+      {
+        "epoch": 27,
+        "train_loss": 0.22347566546415767,
+        "validation_macro_f1": 0.8488028702880123
+      },
+      {
+        "epoch": 28,
+        "train_loss": 0.21828821987686484,
+        "validation_macro_f1": 0.8572196507260167
+      },
+      {
+        "epoch": 29,
+        "train_loss": 0.21466843622903142,
+        "validation_macro_f1": 0.8348487464947459
+      },
+      {
+        "epoch": 30,
+        "train_loss": 0.21280119477319634,
+        "validation_macro_f1": 0.8585016935282327
+      },
+      {
+        "epoch": 31,
+        "train_loss": 0.20724348202391335,
+        "validation_macro_f1": 0.8514753300942505
+      }
+    ],
+    "selection": "best validation macro-F1 with early stopping"
+  },
+  "single_window_inference_ms": 0.964,
+  "comparison_baseline": "XGBoost pattern classifier selected in Phase 6 (frozen artifact)",
+  "measured_scenarios": [
+    "capacity_50",
+    "capacity_55",
+    "capacity_60",
+    "flash",
+    "generator_overload_smoke",
+    "hybrid",
+    "oscillatory",
+    "ramp",
+    "recovery",
+    "repeated_burst",
+    "smoke",
+    "steady",
+    "sustained_overload"
+  ],
+  "results": {
+    "validation": {
+      "transformer": {
+        "classes": [
+          "steady",
+          "ramp",
+          "flash",
+          "oscillatory",
+          "sustained_overload",
+          "recovery"
+        ],
+        "accuracy": 0.8652834599649328,
+        "macro_f1": 0.8664886843992242,
+        "per_class": {
+          "steady": {
+            "precision": 0.8486140724946695,
+            "recall": 0.7107142857142857,
+            "f1": 0.7735665694849369,
+            "support": 1680
+          },
+          "ramp": {
+            "precision": 0.9330453563714903,
+            "recall": 0.8780487804878049,
+            "f1": 0.9047120418848168,
+            "support": 984
+          },
+          "flash": {
+            "precision": 0.8391959798994975,
+            "recall": 0.8146341463414634,
+            "f1": 0.8267326732673267,
+            "support": 615
+          },
+          "oscillatory": {
+            "precision": 0.7777777777777778,
+            "recall": 0.8482886216466234,
+            "f1": 0.8115044247787611,
+            "support": 1081
+          },
+          "sustained_overload": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1219
+          },
+          "recovery": {
+            "precision": 0.8093667546174143,
+            "recall": 0.9699604743083003,
+            "f1": 0.8824163969795038,
+            "support": 1265
+          }
+        },
+        "confusion_matrix": [
+          [
+            1194,
+            31,
+            2,
+            165,
+            0,
+            288
+          ],
+          [
+            114,
+            864,
+            5,
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            27,
+            501,
+            86,
+            0,
+            0
+          ],
+          [
+            71,
+            4,
+            89,
+            917,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1219,
+            0
+          ],
+          [
+            27,
+            0,
+            0,
+            11,
+            0,
+            1227
+          ]
+        ],
+        "confusion_axes": "rows=true, columns=predicted, order=classes",
+        "failure_examples": [
+          {
+            "series": "steady-gen-30",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 34,
+            "true": "steady",
+            "predicted": "ramp",
+            "trailing_rps": [
+              12.2,
+              11.8,
+              11.3,
+              12.2,
+              11.8,
+              11.7,
+              21.9,
+              32.0
+            ]
+          },
+          {
+            "series": "ramp-gen-30",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 32,
+            "true": "ramp",
+            "predicted": "steady",
+            "trailing_rps": [
+              8.3,
+              8.4,
+              8.1,
+              8.2,
+              8.0,
+              9.1,
+              9.1,
+              13.9
+            ]
+          },
+          {
+            "series": "repeated_burst-gen-30",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 32,
+            "true": "steady",
+            "predicted": "oscillatory",
+            "trailing_rps": [
+              8.3,
+              8.4,
+              8.1,
+              8.2,
+              8.0,
+              9.1,
+              9.1,
+              8.9
+            ]
+          },
+          {
+            "series": "repeated_burst-gen-30",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 44,
+            "true": "flash",
+            "predicted": "oscillatory",
+            "trailing_rps": [
+              9.1,
+              8.9,
+              10.7,
+              11.6,
+              12.3,
+              13.7,
+              16.4,
+              35.2
+            ]
+          },
+          {
+            "series": "repeated_burst-gen-30",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 86,
+            "true": "steady",
+            "predicted": "flash",
+            "trailing_rps": [
+              14.3,
+              53.1,
+              92.8,
+              131.4,
+              173.1,
+              215.6,
+              216.5,
+              197.3
+            ]
+          },
+          {
+            "series": "repeated_burst-gen-30",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 162,
+            "true": "flash",
+            "predicted": "steady",
+            "trailing_rps": [
+              231.6,
+              190.4,
+              143.8,
+              101.4,
+              60.0,
+              15.1,
+              13.6,
+              32.9
+            ]
+          },
+          {
+            "series": "oscillatory-gen-30",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 46,
+            "true": "oscillatory",
+            "predicted": "steady",
+            "trailing_rps": [
+              11.5,
+              13.1,
+              12.5,
+              11.8,
+              11.0,
+              11.3,
+              9.8,
+              9.6
+            ]
+          },
+          {
+            "series": "oscillatory-gen-30",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 52,
+            "true": "oscillatory",
+            "predicted": "flash",
+            "trailing_rps": [
+              11.8,
+              11.0,
+              11.3,
+              9.8,
+              9.6,
+              9.9,
+              10.3,
+              33.3
+            ]
+          },
+          {
+            "series": "oscillatory-gen-30",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 68,
+            "true": "oscillatory",
+            "predicted": "ramp",
+            "trailing_rps": [
+              57.5,
+              80.8,
+              103.5,
+              126.6,
+              124.0,
+              123.4,
+              121.3,
+              119.1
+            ]
+          },
+          {
+            "series": "hybrid-gen-30",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 92,
+            "true": "flash",
+            "predicted": "ramp",
+            "trailing_rps": [
+              76.3,
+              78.3,
+              79.1,
+              79.1,
+              75.5,
+              75.3,
+              73.5,
+              80.7
+            ]
+          },
+          {
+            "series": "hybrid-gen-31",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 182,
+            "true": "recovery",
+            "predicted": "steady",
+            "trailing_rps": [
+              26.8,
+              10.0,
+              10.7,
+              11.3,
+              11.8,
+              12.0,
+              13.3,
+              13.3
+            ]
+          },
+          {
+            "series": "steady-gen-32",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 96,
+            "true": "steady",
+            "predicted": "recovery",
+            "trailing_rps": [
+              32.6,
+              33.0,
+              31.6,
+              30.6,
+              32.2,
+              34.0,
+              34.9,
+              34.3
+            ]
+          }
+        ]
+      },
+      "xgboost": {
+        "classes": [
+          "steady",
+          "ramp",
+          "flash",
+          "oscillatory",
+          "sustained_overload",
+          "recovery"
+        ],
+        "accuracy": 0.8227644652250146,
+        "macro_f1": 0.82206035126632,
+        "per_class": {
+          "steady": {
+            "precision": 0.7260967379077615,
+            "recall": 0.768452380952381,
+            "f1": 0.7466743782533256,
+            "support": 1680
+          },
+          "ramp": {
+            "precision": 0.9295929592959296,
+            "recall": 0.858739837398374,
+            "f1": 0.8927628103539356,
+            "support": 984
+          },
+          "flash": {
+            "precision": 0.7217261904761905,
+            "recall": 0.7886178861788617,
+            "f1": 0.7536907536907537,
+            "support": 615
+          },
+          "oscillatory": {
+            "precision": 0.7632135306553911,
+            "recall": 0.667900092506938,
+            "f1": 0.7123828317710903,
+            "support": 1081
+          },
+          "sustained_overload": {
+            "precision": 0.9967213114754099,
+            "recall": 0.9975389663658737,
+            "f1": 0.997129971299713,
+            "support": 1219
+          },
+          "recovery": {
+            "precision": 0.8127369219105383,
+            "recall": 0.8474308300395257,
+            "f1": 0.8297213622291022,
+            "support": 1265
+          }
+        },
+        "confusion_axes": "rows=true, columns=predicted, order=classes"
+      },
+      "mcnemar_transformer_vs_xgboost": {
+        "only_first_correct": 658,
+        "only_second_correct": 367,
+        "exact_p": 7.543153547076826e-20
+      }
+    },
+    "test": {
+      "transformer": {
+        "classes": [
+          "steady",
+          "ramp",
+          "flash",
+          "oscillatory",
+          "sustained_overload",
+          "recovery"
+        ],
+        "accuracy": 0.9015129888666857,
+        "macro_f1": 0.9011897440439013,
+        "per_class": {
+          "steady": {
+            "precision": 0.8932547478716437,
+            "recall": 0.7971946230274694,
+            "f1": 0.8424953675108091,
+            "support": 1711
+          },
+          "ramp": {
+            "precision": 0.9035897435897436,
+            "recall": 0.8792415169660679,
+            "f1": 0.8912493677288822,
+            "support": 1002
+          },
+          "flash": {
+            "precision": 0.888235294117647,
+            "recall": 0.867816091954023,
+            "f1": 0.877906976744186,
+            "support": 696
+          },
+          "oscillatory": {
+            "precision": 0.8072787427626137,
+            "recall": 0.9012003693444137,
+            "f1": 0.8516579406631762,
+            "support": 1083
+          },
+          "sustained_overload": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 1256
+          },
+          "recovery": {
+            "precision": 0.9087564385577631,
+            "recall": 0.9817170111287759,
+            "f1": 0.9438288116163546,
+            "support": 1258
+          }
+        },
+        "confusion_matrix": [
+          [
+            1364,
+            77,
+            1,
+            146,
+            0,
+            123
+          ],
+          [
+            107,
+            881,
+            14,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            16,
+            604,
+            71,
+            0,
+            1
+          ],
+          [
+            45,
+            1,
+            61,
+            976,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1256,
+            0
+          ],
+          [
+            7,
+            0,
+            0,
+            16,
+            0,
+            1235
+          ]
+        ],
+        "confusion_axes": "rows=true, columns=predicted, order=classes",
+        "failure_examples": [
+          {
+            "series": "steady-gen-40",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 32,
+            "true": "steady",
+            "predicted": "ramp",
+            "trailing_rps": [
+              7.5,
+              7.3,
+              6.7,
+              6.8,
+              6.5,
+              6.6,
+              6.8,
+              19.0
+            ]
+          },
+          {
+            "series": "ramp-gen-40",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 32,
+            "true": "ramp",
+            "predicted": "steady",
+            "trailing_rps": [
+              8.8,
+              8.7,
+              9.2,
+              9.3,
+              9.2,
+              9.6,
+              10.7,
+              19.1
+            ]
+          },
+          {
+            "series": "repeated_burst-gen-40",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 56,
+            "true": "flash",
+            "predicted": "oscillatory",
+            "trailing_rps": [
+              31.6,
+              45.3,
+              69.3,
+              96.7,
+              125.4,
+              152.8,
+              164.5,
+              165.9
+            ]
+          },
+          {
+            "series": "repeated_burst-gen-40",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 60,
+            "true": "steady",
+            "predicted": "oscillatory",
+            "trailing_rps": [
+              69.3,
+              96.7,
+              125.4,
+              152.8,
+              164.5,
+              165.9,
+              165.9,
+              136.1
+            ]
+          },
+          {
+            "series": "oscillatory-gen-40",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 32,
+            "true": "oscillatory",
+            "predicted": "steady",
+            "trailing_rps": [
+              12.4,
+              12.6,
+              12.2,
+              13.6,
+              14.0,
+              13.9,
+              14.9,
+              15.6
+            ]
+          },
+          {
+            "series": "oscillatory-gen-40",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 48,
+            "true": "oscillatory",
+            "predicted": "flash",
+            "trailing_rps": [
+              15.7,
+              17.7,
+              20.0,
+              20.8,
+              21.4,
+              21.4,
+              20.2,
+              32.9
+            ]
+          },
+          {
+            "series": "oscillatory-gen-40",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 64,
+            "true": "oscillatory",
+            "predicted": "ramp",
+            "trailing_rps": [
+              55.3,
+              81.0,
+              104.2,
+              128.2,
+              137.7,
+              137.5,
+              135.7,
+              137.5
+            ]
+          },
+          {
+            "series": "hybrid-gen-40",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 92,
+            "true": "flash",
+            "predicted": "ramp",
+            "trailing_rps": [
+              85.2,
+              86.0,
+              87.2,
+              86.2,
+              86.4,
+              85.0,
+              85.1,
+              92.6
+            ]
+          },
+          {
+            "series": "flash-gen-41",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 120,
+            "true": "flash",
+            "predicted": "recovery",
+            "trailing_rps": [
+              147.3,
+              145.6,
+              146.3,
+              145.0,
+              147.0,
+              149.2,
+              146.5,
+              142.4
+            ]
+          },
+          {
+            "series": "hybrid-gen-41",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 188,
+            "true": "recovery",
+            "predicted": "oscillatory",
+            "trailing_rps": [
+              111.8,
+              90.1,
+              69.8,
+              50.9,
+              33.0,
+              33.2,
+              32.5,
+              31.1
+            ]
+          },
+          {
+            "series": "flash-gen-42",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 58,
+            "true": "steady",
+            "predicted": "recovery",
+            "trailing_rps": [
+              8.6,
+              8.0,
+              7.4,
+              7.9,
+              8.1,
+              8.9,
+              8.3,
+              8.1
+            ]
+          },
+          {
+            "series": "flash-gen-43",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 194,
+            "true": "recovery",
+            "predicted": "steady",
+            "trailing_rps": [
+              39.4,
+              41.2,
+              41.5,
+              39.3,
+              38.6,
+              38.9,
+              38.4,
+              39.6
+            ]
+          }
+        ]
+      },
+      "xgboost": {
+        "classes": [
+          "steady",
+          "ramp",
+          "flash",
+          "oscillatory",
+          "sustained_overload",
+          "recovery"
+        ],
+        "accuracy": 0.8562660576648586,
+        "macro_f1": 0.8533405338316098,
+        "per_class": {
+          "steady": {
+            "precision": 0.7829021372328459,
+            "recall": 0.8135593220338984,
+            "f1": 0.7979363714531384,
+            "support": 1711
+          },
+          "ramp": {
+            "precision": 0.8654848800834203,
+            "recall": 0.8283433133732535,
+            "f1": 0.8465068842427333,
+            "support": 1002
+          },
+          "flash": {
+            "precision": 0.7861035422343324,
+            "recall": 0.8290229885057471,
+            "f1": 0.806993006993007,
+            "support": 696
+          },
+          "oscillatory": {
+            "precision": 0.7896311066799602,
+            "recall": 0.7313019390581718,
+            "f1": 0.7593480345158198,
+            "support": 1083
+          },
+          "sustained_overload": {
+            "precision": 0.999203187250996,
+            "recall": 0.9984076433121019,
+            "f1": 0.998805256869773,
+            "support": 1256
+          },
+          "recovery": {
+            "precision": 0.9036805011746281,
+            "recall": 0.9173290937996821,
+            "f1": 0.9104536489151874,
+            "support": 1258
+          }
+        },
+        "confusion_axes": "rows=true, columns=predicted, order=classes"
+      },
+      "mcnemar_transformer_vs_xgboost": {
+        "only_first_correct": 588,
+        "only_second_correct": 271,
+        "exact_p": 1.0482227099106316e-27
+      }
+    },
+    "canonical_scenarios_simulated": {
+      "transformer": {
+        "classes": [
+          "steady",
+          "ramp",
+          "flash",
+          "oscillatory",
+          "sustained_overload",
+          "recovery"
+        ],
+        "accuracy": 0.7777777777777778,
+        "macro_f1": 0.7730349830272655,
+        "per_class": {
+          "steady": {
+            "precision": 0.853448275862069,
+            "recall": 0.5857988165680473,
+            "f1": 0.6947368421052632,
+            "support": 169
+          },
+          "ramp": {
+            "precision": 0.9886363636363636,
+            "recall": 0.8285714285714286,
+            "f1": 0.9015544041450777,
+            "support": 105
+          },
+          "flash": {
+            "precision": 0.676923076923077,
+            "recall": 0.5116279069767442,
+            "f1": 0.5827814569536424,
+            "support": 86
+          },
+          "oscillatory": {
+            "precision": 0.5243243243243243,
+            "recall": 0.9238095238095239,
+            "f1": 0.6689655172413793,
+            "support": 105
+          },
+          "sustained_overload": {
+            "precision": 1.0,
+            "recall": 0.8166666666666667,
+            "f1": 0.8990825688073395,
+            "support": 120
+          },
+          "recovery": {
+            "precision": 0.8035714285714286,
+            "recall": 1.0,
+            "f1": 0.8910891089108911,
+            "support": 135
+          }
+        },
+        "confusion_matrix": [
+          [
+            99,
+            0,
+            0,
+            39,
+            0,
+            31
+          ],
+          [
+            15,
+            87,
+            0,
+            3,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            44,
+            40,
+            0,
+            1
+          ],
+          [
+            2,
+            0,
+            6,
+            97,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            15,
+            6,
+            98,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            135
+          ]
+        ],
+        "confusion_axes": "rows=true, columns=predicted, order=classes",
+        "failure_examples": [
+          {
+            "series": "flash",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 34,
+            "true": "steady",
+            "predicted": "oscillatory",
+            "trailing_rps": [
+              10.3,
+              10.0,
+              10.0,
+              9.8,
+              9.6,
+              9.5,
+              11.5,
+              11.5
+            ]
+          },
+          {
+            "series": "flash",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 76,
+            "true": "flash",
+            "predicted": "ramp",
+            "trailing_rps": [
+              19.5,
+              19.6,
+              19.3,
+              20.6,
+              20.2,
+              18.8,
+              18.5,
+              34.6
+            ]
+          },
+          {
+            "series": "flash",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 120,
+            "true": "flash",
+            "predicted": "recovery",
+            "trailing_rps": [
+              174.1,
+              174.2,
+              178.5,
+              176.5,
+              175.5,
+              174.6,
+              173.7,
+              169.3
+            ]
+          },
+          {
+            "series": "hybrid",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 174,
+            "true": "oscillatory",
+            "predicted": "flash",
+            "trailing_rps": [
+              192.9,
+              192.8,
+              194.9,
+              195.9,
+              198.4,
+              199.3,
+              202.2,
+              201.7
+            ]
+          },
+          {
+            "series": "oscillatory",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 164,
+            "true": "oscillatory",
+            "predicted": "steady",
+            "trailing_rps": [
+              190.7,
+              153.3,
+              113.5,
+              76.9,
+              44.0,
+              10.4,
+              9.6,
+              8.8
+            ]
+          },
+          {
+            "series": "ramp",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 32,
+            "true": "ramp",
+            "predicted": "steady",
+            "trailing_rps": [
+              10.6,
+              10.3,
+              10.0,
+              10.0,
+              9.8,
+              9.6,
+              9.5,
+              11.5
+            ]
+          },
+          {
+            "series": "ramp",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 34,
+            "true": "ramp",
+            "predicted": "oscillatory",
+            "trailing_rps": [
+              10.3,
+              10.0,
+              10.0,
+              9.8,
+              9.6,
+              9.5,
+              11.5,
+              11.5
+            ]
+          },
+          {
+            "series": "recovery",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 46,
+            "true": "sustained_overload",
+            "predicted": "oscillatory",
+            "trailing_rps": [
+              42.4,
+              78.2,
+              112.0,
+              148.5,
+              182.0,
+              183.0,
+              176.9,
+              177.9
+            ]
+          },
+          {
+            "series": "recovery",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 60,
+            "true": "sustained_overload",
+            "predicted": "flash",
+            "trailing_rps": [
+              177.9,
+              176.1,
+              176.0,
+              175.2,
+              176.6,
+              173.7,
+              169.3,
+              171.1
+            ]
+          },
+          {
+            "series": "recovery",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 86,
+            "true": "sustained_overload",
+            "predicted": "recovery",
+            "trailing_rps": [
+              173.9,
+              175.1,
+              177.2,
+              178.6,
+              182.8,
+              187.7,
+              186.1,
+              183.7
+            ]
+          },
+          {
+            "series": "repeated_burst",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 46,
+            "true": "flash",
+            "predicted": "oscillatory",
+            "trailing_rps": [
+              11.5,
+              11.5,
+              13.0,
+              14.4,
+              16.8,
+              16.7,
+              17.4,
+              32.2
+            ]
+          },
+          {
+            "series": "steady",
+            "source": "SIMULATED_MEASUREMENT",
+            "offset_s": 102,
+            "true": "steady",
+            "predicted": "recovery",
+            "trailing_rps": [
+              39.3,
+              38.3,
+              39.1,
+              41.3,
+              41.8,
+              40.3,
+              40.4,
+              41.4
+            ]
+          }
+        ]
+      },
+      "xgboost": {
+        "classes": [
+          "steady",
+          "ramp",
+          "flash",
+          "oscillatory",
+          "sustained_overload",
+          "recovery"
+        ],
+        "accuracy": 0.6430555555555556,
+        "macro_f1": 0.6504860935997645,
+        "per_class": {
+          "steady": {
+            "precision": 0.532258064516129,
+            "recall": 0.5857988165680473,
+            "f1": 0.5577464788732395,
+            "support": 169
+          },
+          "ramp": {
+            "precision": 1.0,
+            "recall": 0.6952380952380952,
+            "f1": 0.8202247191011236,
+            "support": 105
+          },
+          "flash": {
+            "precision": 0.47572815533980584,
+            "recall": 0.5697674418604651,
+            "f1": 0.5185185185185185,
+            "support": 86
+          },
+          "oscillatory": {
+            "precision": 0.4074074074074074,
+            "recall": 0.41904761904761906,
+            "f1": 0.4131455399061033,
+            "support": 105
+          },
+          "sustained_overload": {
+            "precision": 1.0,
+            "recall": 0.7833333333333333,
+            "f1": 0.8785046728971962,
+            "support": 120
+          },
+          "recovery": {
+            "precision": 0.6666666666666666,
+            "recall": 0.7703703703703704,
+            "f1": 0.7147766323024055,
+            "support": 135
+          }
+        },
+        "confusion_axes": "rows=true, columns=predicted, order=classes"
+      },
+      "mcnemar_transformer_vs_xgboost": {
+        "only_first_correct": 131,
+        "only_second_correct": 34,
+        "exact_p": 1.2438483814035563e-14
+      }
+    },
+    "measured_runs": {
+      "transformer": {
+        "classes": [
+          "steady",
+          "ramp",
+          "flash",
+          "oscillatory",
+          "sustained_overload",
+          "recovery"
+        ],
+        "accuracy": 0.6817978533094812,
+        "macro_f1": 0.675285205084324,
+        "per_class": {
+          "steady": {
+            "precision": 0.7673772011121409,
+            "recall": 0.5483443708609271,
+            "f1": 0.6396292004634995,
+            "support": 1510
+          },
+          "ramp": {
+            "precision": 0.9937106918238994,
+            "recall": 0.6800573888091822,
+            "f1": 0.807495741056218,
+            "support": 697
+          },
+          "flash": {
+            "precision": 0.9272727272727272,
+            "recall": 0.5806451612903226,
+            "f1": 0.7141190198366394,
+            "support": 527
+          },
+          "oscillatory": {
+            "precision": 0.5190839694656488,
+            "recall": 0.8805755395683453,
+            "f1": 0.6531483457844184,
+            "support": 695
+          },
+          "sustained_overload": {
+            "precision": 0.6016949152542372,
+            "recall": 0.44654088050314467,
+            "f1": 0.5126353790613718,
+            "support": 318
+          },
+          "recovery": {
+            "precision": 0.5866780529461998,
+            "recall": 0.9475862068965517,
+            "f1": 0.7246835443037974,
+            "support": 725
+          }
+        },
+        "confusion_matrix": [
+          [
+            828,
+            0,
+            2,
+            229,
+            5,
+            446
+          ],
+          [
+            198,
+            474,
+            1,
+            24,
+            0,
+            0
+          ],
+          [
+            23,
+            1,
+            306,
+            144,
+            29,
+            24
+          ],
+          [
+            9,
+            2,
+            11,
+            612,
+            57,
+            4
+          ],
+          [
+            8,
+            0,
+            6,
+            152,
+            142,
+            10
+          ],
+          [
+            13,
+            0,
+            4,
+            18,
+            3,
+            687
+          ]
+        ],
+        "confusion_axes": "rows=true, columns=predicted, order=classes",
+        "failure_examples": [
+          {
+            "series": "20260906T093127Z-85049d0d",
+            "source": "MEASURED",
+            "offset_s": 16,
+            "true": "steady",
+            "predicted": "oscillatory",
+            "trailing_rps": [
+              10.0,
+              10.0,
+              10.0,
+              10.0,
+              10.0,
+              10.0,
+              10.0,
+              10.0
+            ]
+          },
+          {
+            "series": "20260923T043156Z-12e0d5a1",
+            "source": "MEASURED",
+            "offset_s": 18,
+            "true": "sustained_overload",
+            "predicted": "recovery",
+            "trailing_rps": [
+              22.7,
+              64.0,
+              107.0,
+              147.0,
+              172.0,
+              163.3,
+              189.9,
+              160.6
+            ]
+          },
+          {
+            "series": "20260923T043156Z-12e0d5a1",
+            "source": "MEASURED",
+            "offset_s": 22,
+            "true": "recovery",
+            "predicted": "sustained_overload",
+            "trailing_rps": [
+              107.0,
+              147.0,
+              172.0,
+              163.3,
+              189.9,
+              160.6,
+              148.6,
+              159.7
+            ]
+          },
+          {
+            "series": "20260923T043156Z-12e0d5a1",
+            "source": "MEASURED",
+            "offset_s": 24,
+            "true": "recovery",
+            "predicted": "steady",
+            "trailing_rps": [
+              147.0,
+              172.0,
+              163.3,
+              189.9,
+              160.6,
+              148.6,
+              159.7,
+              137.8
+            ]
+          },
+          {
+            "series": "20260923T043156Z-12e0d5a1",
+            "source": "MEASURED",
+            "offset_s": 36,
+            "true": "recovery",
+            "predicted": "oscillatory",
+            "trailing_rps": [
+              159.7,
+              137.8,
+              149.6,
+              221.3,
+              182.1,
+              134.5,
+              112.0,
+              14.6
+            ]
+          },
+          {
+            "series": "20260926T045317Z-7c39d5f0",
+            "source": "MEASURED",
+            "offset_s": 46,
+            "true": "flash",
+            "predicted": "oscillatory",
+            "trailing_rps": [
+              20.0,
+              20.0,
+              20.1,
+              20.0,
+              20.0,
+              20.0,
+              19.9,
+              20.0
+            ]
+          },
+          {
+            "series": "20260926T045317Z-7c39d5f0",
+            "source": "MEASURED",
+            "offset_s": 70,
+            "true": "flash",
+            "predicted": "recovery",
+            "trailing_rps": [
+              180.1,
+              182.1,
+              179.7,
+              178.1,
+              177.0,
+              177.3,
+              178.2,
+              164.4
+            ]
+          },
+          {
+            "series": "20260926T045715Z-e379ca3c",
+            "source": "MEASURED",
+            "offset_s": 48,
+            "true": "flash",
+            "predicted": "steady",
+            "trailing_rps": [
+              19.7,
+              20.6,
+              20.5,
+              19.5,
+              20.6,
+              19.8,
+              20.1,
+              26.5
+            ]
+          },
+          {
+            "series": "20260926T045715Z-e379ca3c",
+            "source": "MEASURED",
+            "offset_s": 92,
+            "true": "recovery",
+            "predicted": "flash",
+            "trailing_rps": [
+              180.8,
+              180.2,
+              181.6,
+              181.2,
+              179.0,
+              177.8,
+              179.4,
+              178.9
+            ]
+          },
+          {
+            "series": "20260926T052327Z-478cff68",
+            "source": "MEASURED",
+            "offset_s": 18,
+            "true": "oscillatory",
+            "predicted": "steady",
+            "trailing_rps": [
+              10.3,
+              10.1,
+              10.1,
+              10.4,
+              9.9,
+              10.2,
+              10.3,
+              19.9
+            ]
+          },
+          {
+            "series": "20260926T052327Z-478cff68",
+            "source": "MEASURED",
+            "offset_s": 20,
+            "true": "oscillatory",
+            "predicted": "sustained_overload",
+            "trailing_rps": [
+              10.1,
+              10.1,
+              10.4,
+              9.9,
+              10.2,
+              10.3,
+              19.9,
+              61.5
+            ]
+          },
+          {
+            "series": "20260926T055350Z-3164a07b",
+            "source": "MEASURED",
+            "offset_s": 70,
+            "true": "steady",
+            "predicted": "recovery",
+            "trailing_rps": [
+              40.0,
+              40.0,
+              40.0,
+              40.0,
+              40.0,
+              40.0,
+              40.0,
+              40.0
+            ]
+          }
+        ]
+      },
+      "xgboost": {
+        "classes": [
+          "steady",
+          "ramp",
+          "flash",
+          "oscillatory",
+          "sustained_overload",
+          "recovery"
+        ],
+        "accuracy": 0.6621198568872988,
+        "macro_f1": 0.5919634433370824,
+        "per_class": {
+          "steady": {
+            "precision": 0.6427115188583078,
+            "recall": 0.8350993377483443,
+            "f1": 0.7263824884792627,
+            "support": 1510
+          },
+          "ramp": {
+            "precision": 0.9171171171171171,
+            "recall": 0.7302725968436155,
+            "f1": 0.8130990415335463,
+            "support": 697
+          },
+          "flash": {
+            "precision": 0.5282758620689655,
+            "recall": 0.7267552182163188,
+            "f1": 0.6118210862619808,
+            "support": 527
+          },
+          "oscillatory": {
+            "precision": 0.6185567010309279,
+            "recall": 0.2589928057553957,
+            "f1": 0.36511156186612576,
+            "support": 695
+          },
+          "sustained_overload": {
+            "precision": 0.6804123711340206,
+            "recall": 0.20754716981132076,
+            "f1": 0.3180722891566265,
+            "support": 318
+          },
+          "recovery": {
+            "precision": 0.667458432304038,
+            "recall": 0.7751724137931034,
+            "f1": 0.7172941927249521,
+            "support": 725
+          }
+        },
+        "confusion_axes": "rows=true, columns=predicted, order=classes"
+      },
+      "mcnemar_transformer_vs_xgboost": {
+        "only_first_correct": 698,
+        "only_second_correct": 610,
+        "exact_p": 0.016115458133584684
+      }
+    }
+  },
+  "controller_use": "none; the controller keeps the frozen XGBoost classifier (D035)"
+}

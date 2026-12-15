@@ -1,0 +1,301 @@
+{
+  "matrix_id": "20260926T164421Z-478bb948",
+  "mode": "ACTIVE",
+  "status": "PASS",
+  "matrix_status": "PASS",
+  "runs": [
+    {
+      "run_id": "20260926T164421Z-e7c317bd",
+      "status": "PASS",
+      "reasons": [],
+      "decisions": 105,
+      "expected_ticks": 105,
+      "max_reversals_per_window": 0,
+      "comparison": {
+        "mean_recommended_replicas": 1.7904761904761906,
+        "mean_actual_desired_replicas": 1.7809523809523808,
+        "recommended_replica_seconds": 376,
+        "actual_replica_seconds": 374,
+        "fraction_recommendation_covers_observed_demand": 1.0,
+        "readiness_events": [
+          {
+            "target": 2,
+            "requested": 1790441151.355145,
+            "ready_at": 1790441157.34707,
+            "delay_s": 5.992
+          }
+        ],
+        "reason_counts": {
+          "NO_ACTION_COOLDOWN": 18,
+          "NO_ACTION_SUFFICIENT": 43,
+          "PREDICTIVE_CAPACITY_DEFICIT": 1,
+          "SCALE_DOWN_DEFERRED": 43
+        },
+        "metric_samples": 105
+      }
+    },
+    {
+      "run_id": "20260926T164839Z-ed6a7b93",
+      "status": "PASS",
+      "reasons": [],
+      "decisions": 105,
+      "expected_ticks": 105,
+      "max_reversals_per_window": 0,
+      "comparison": {
+        "mean_recommended_replicas": 1.912621359223301,
+        "mean_actual_desired_replicas": 1.8932038834951457,
+        "recommended_replica_seconds": 394,
+        "actual_replica_seconds": 390,
+        "fraction_recommendation_covers_observed_demand": 1.0,
+        "readiness_events": [
+          {
+            "target": 2,
+            "requested": 1790441421.4772763,
+            "ready_at": 1790441427.4805894,
+            "delay_s": 6.003
+          },
+          {
+            "target": 3,
+            "requested": 1790441497.479565,
+            "ready_at": 1790441501.4712677,
+            "delay_s": 3.992
+          }
+        ],
+        "reason_counts": {
+          "NO_ACTION_COOLDOWN": 5,
+          "NO_ACTION_SUFFICIENT": 96,
+          "PREDICTIVE_CAPACITY_DEFICIT": 2,
+          "STALE_METRICS_HOLD": 2
+        },
+        "metric_samples": 105
+      }
+    },
+    {
+      "run_id": "20260926T165237Z-c5618ffa",
+      "status": "PASS",
+      "reasons": [],
+      "decisions": 105,
+      "expected_ticks": 105,
+      "max_reversals_per_window": 1,
+      "comparison": {
+        "mean_recommended_replicas": 3.1941747572815533,
+        "mean_actual_desired_replicas": 3.1650485436893203,
+        "recommended_replica_seconds": 658,
+        "actual_replica_seconds": 652,
+        "fraction_recommendation_covers_observed_demand": 0.9320388349514563,
+        "readiness_events": [
+          {
+            "target": 2,
+            "requested": 1790441660.3591754,
+            "ready_at": 1790441666.3584132,
+            "delay_s": 5.999
+          },
+          {
+            "target": 5,
+            "requested": 1790441676.3895671,
+            "ready_at": 1790441682.3592987,
+            "delay_s": 5.97
+          }
+        ],
+        "reason_counts": {
+          "FORECAST_UNTRUSTED_FALLBACK": 2,
+          "NO_ACTION_COOLDOWN": 38,
+          "NO_ACTION_SUFFICIENT": 49,
+          "SCALE_DOWN_DEFERRED": 13,
+          "SCALE_DOWN_STABLE": 1,
+          "STALE_METRICS_HOLD": 2
+        },
+        "metric_samples": 105
+      }
+    },
+    {
+      "run_id": "20260926T165636Z-60944eee",
+      "status": "PASS",
+      "reasons": [],
+      "decisions": 105,
+      "expected_ticks": 105,
+      "max_reversals_per_window": 0,
+      "comparison": {
+        "mean_recommended_replicas": 3.1067961165048543,
+        "mean_actual_desired_replicas": 3.0776699029126213,
+        "recommended_replica_seconds": 640,
+        "actual_replica_seconds": 634,
+        "fraction_recommendation_covers_observed_demand": 0.941747572815534,
+        "readiness_events": [
+          {
+            "target": 2,
+            "requested": 1790441886.6940188,
+            "ready_at": 1790441892.6926196,
+            "delay_s": 5.999
+          },
+          {
+            "target": 3,
+            "requested": 1790441902.6986082,
+            "ready_at": 1790441906.698886,
+            "delay_s": 4.0
+          },
+          {
+            "target": 4,
+            "requested": 1790441922.6891754,
+            "ready_at": 1790441928.6925893,
+            "delay_s": 6.003
+          }
+        ],
+        "reason_counts": {
+          "FORECAST_UNTRUSTED_FALLBACK": 3,
+          "NO_ACTION_COOLDOWN": 34,
+          "NO_ACTION_SUFFICIENT": 46,
+          "SCALE_DOWN_DEFERRED": 20,
+          "STALE_METRICS_HOLD": 2
+        },
+        "metric_samples": 105
+      }
+    },
+    {
+      "run_id": "20260926T170053Z-ee96d1f8",
+      "status": "PASS",
+      "reasons": [],
+      "decisions": 105,
+      "expected_ticks": 105,
+      "max_reversals_per_window": 0,
+      "comparison": {
+        "mean_recommended_replicas": 4.029126213592233,
+        "mean_actual_desired_replicas": 3.9902912621359223,
+        "recommended_replica_seconds": 830,
+        "actual_replica_seconds": 822,
+        "fraction_recommendation_covers_observed_demand": 0.9902912621359223,
+        "readiness_events": [
+          {
+            "target": 5,
+            "requested": 1790442138.6041284,
+            "ready_at": 1790442142.5913534,
+            "delay_s": 3.987
+          }
+        ],
+        "reason_counts": {
+          "AWAITING_READINESS": 1,
+          "FORECAST_UNTRUSTED_FALLBACK": 1,
+          "NO_ACTION_COOLDOWN": 22,
+          "NO_ACTION_SUFFICIENT": 44,
+          "REACTIVE_SLO_BREACH": 2,
+          "SCALE_DOWN_DEFERRED": 33,
+          "STALE_METRICS_HOLD": 2
+        },
+        "metric_samples": 105
+      }
+    },
+    {
+      "run_id": "20260926T170453Z-72f72100",
+      "status": "PASS",
+      "reasons": [],
+      "decisions": 105,
+      "expected_ticks": 105,
+      "max_reversals_per_window": 0,
+      "comparison": {
+        "mean_recommended_replicas": 5.116504854368932,
+        "mean_actual_desired_replicas": 5.067961165048544,
+        "recommended_replica_seconds": 1054,
+        "actual_replica_seconds": 1044,
+        "fraction_recommendation_covers_observed_demand": 0.6019417475728155,
+        "readiness_events": [
+          {
+            "target": 6,
+            "requested": 1790442362.7966352,
+            "ready_at": 1790442368.781605,
+            "delay_s": 5.985
+          }
+        ],
+        "reason_counts": {
+          "AWAITING_READINESS": 1,
+          "NO_ACTION_SUFFICIENT": 99,
+          "REACTIVE_SLO_BREACH": 3,
+          "STALE_METRICS_HOLD": 2
+        },
+        "metric_samples": 105
+      }
+    },
+    {
+      "run_id": "20260926T170854Z-63f01536",
+      "status": "PASS",
+      "reasons": [],
+      "decisions": 105,
+      "expected_ticks": 105,
+      "max_reversals_per_window": 0,
+      "comparison": {
+        "mean_recommended_replicas": 3.650485436893204,
+        "mean_actual_desired_replicas": 3.6019417475728157,
+        "recommended_replica_seconds": 752,
+        "actual_replica_seconds": 742,
+        "fraction_recommendation_covers_observed_demand": 1.0,
+        "readiness_events": [
+          {
+            "target": 3,
+            "requested": 1790442622.8600552,
+            "ready_at": 1790442630.855871,
+            "delay_s": 7.996
+          },
+          {
+            "target": 4,
+            "requested": 1790442652.8426497,
+            "ready_at": 1790442658.8634253,
+            "delay_s": 6.021
+          },
+          {
+            "target": 5,
+            "requested": 1790442668.8512328,
+            "ready_at": 1790442674.8476946,
+            "delay_s": 5.996
+          },
+          {
+            "target": 6,
+            "requested": 1790442730.843206,
+            "ready_at": 1790442736.8444214,
+            "delay_s": 6.001
+          }
+        ],
+        "reason_counts": {
+          "FORECAST_UNTRUSTED_FALLBACK": 2,
+          "NO_ACTION_COOLDOWN": 61,
+          "NO_ACTION_SUFFICIENT": 38,
+          "PREDICTIVE_CAPACITY_DEFICIT": 2,
+          "STALE_METRICS_HOLD": 2
+        },
+        "metric_samples": 105
+      }
+    },
+    {
+      "run_id": "20260926T171656Z-46018ac5",
+      "status": "PASS",
+      "reasons": [],
+      "decisions": 105,
+      "expected_ticks": 105,
+      "max_reversals_per_window": 1,
+      "comparison": {
+        "mean_recommended_replicas": 4.0,
+        "mean_actual_desired_replicas": 3.970873786407767,
+        "recommended_replica_seconds": 824,
+        "actual_replica_seconds": 818,
+        "fraction_recommendation_covers_observed_demand": 0.9805825242718447,
+        "readiness_events": [
+          {
+            "target": 5,
+            "requested": 1790443101.8681273,
+            "ready_at": 1790443107.8850658,
+            "delay_s": 6.017
+          }
+        ],
+        "reason_counts": {
+          "AWAITING_READINESS": 1,
+          "FORECAST_UNTRUSTED_FALLBACK": 1,
+          "NO_ACTION_COOLDOWN": 42,
+          "NO_ACTION_SUFFICIENT": 35,
+          "REACTIVE_SLO_BREACH": 2,
+          "SCALE_DOWN_DEFERRED": 21,
+          "SCALE_DOWN_STABLE": 1,
+          "STALE_METRICS_HOLD": 2
+        },
+        "metric_samples": 105
+      }
+    }
+  ]
+}

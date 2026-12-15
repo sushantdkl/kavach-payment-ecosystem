@@ -1,0 +1,17 @@
+{
+  "name": "kavach-payment-ecosystem",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "concurrently --kill-others --names auth,web --prefix-colors cyan,magenta \"npm:dev:auth\" \"npm:dev:web\"",
+    "dev:auth": "uv run --directory backend/auth python -m kavach_auth serve",
+    "dev:web": "npm run dev --prefix frontend",
+    "test": "uv run --directory backend/auth pytest -q && npm run check --prefix frontend",
+    "cluster:up": "python scripts/cluster.py up",
+    "cluster:down": "python scripts/cluster.py down"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

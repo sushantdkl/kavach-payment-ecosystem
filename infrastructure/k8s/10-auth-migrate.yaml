@@ -1,0 +1,20 @@
+apiVersion: batch/v1
+kind: Job
+metadata: { name: auth-migrate }
+spec:
+  backoffLimit: 5
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: migrate
+          image: kavach-pay/auth:0.1.0
+          imagePullPolicy: IfNotPresent
+          args: [migrate]
+          envFrom: [{ secretRef: { name: auth } }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }

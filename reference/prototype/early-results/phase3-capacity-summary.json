@@ -1,0 +1,55 @@
+{
+  "source_git_commit": "d020f2be981e7233fbda0196dec952c87f60ceca",
+  "purpose": "capacity calibration, not final comparative evidence",
+  "provisional_slo_p95_ms": 300,
+  "resource_request_cpu_millicores": 250,
+  "replicates_per_rate": 3,
+  "all_runs_valid": true,
+  "total_errors": 0,
+  "total_generator_drops": 0,
+  "rates": [
+    {
+      "rps": 50,
+      "run_ids": [
+        "20260916T073636Z-2dd87d1a",
+        "20260916T074400Z-bd94db19",
+        "20260916T075120Z-8cd447a9"
+      ],
+      "mean_p95_ms": 9.973176662848951,
+      "max_p95_ms": 10.856337990844622,
+      "mean_p99_ms": 11.829326006894311,
+      "mean_cpu_utilization_pct_of_request": 71.78697252150128,
+      "max_p95_cpu_utilization_pct_of_request": 93.24684414448198
+    },
+    {
+      "rps": 55,
+      "run_ids": [
+        "20260916T073828Z-e2b32148",
+        "20260916T074550Z-d27952ad",
+        "20260916T074741Z-2a2cb788"
+      ],
+      "mean_p95_ms": 10.142468667860763,
+      "max_p95_ms": 11.32033800240606,
+      "mean_p99_ms": 12.3145226680208,
+      "mean_cpu_utilization_pct_of_request": 79.309731581817,
+      "max_p95_cpu_utilization_pct_of_request": 106.98039509877468
+    },
+    {
+      "rps": 60,
+      "run_ids": [
+        "20260916T074018Z-de139dc2",
+        "20260916T074209Z-34c97763",
+        "20260916T074930Z-be1ccb8c"
+      ],
+      "mean_p95_ms": 10.791149329937374,
+      "max_p95_ms": 10.932326011243276,
+      "mean_p99_ms": 14.15052700516147,
+      "mean_cpu_utilization_pct_of_request": 89.17850437517711,
+      "max_p95_cpu_utilization_pct_of_request": 117.7508811398575
+    }
+  ],
+  "frozen_safe_capacity_rps_per_pod": 50,
+  "static_replicas": 4,
+  "hpa_cpu_target_percent": 60,
+  "reason": "50 RPS preserves CPU headroom relative to the valid 60 RPS boundary; four pods cover the 180 RPS flash peak while 300 RPS remains declared overload"
+}

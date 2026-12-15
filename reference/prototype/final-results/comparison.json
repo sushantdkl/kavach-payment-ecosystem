@@ -1,0 +1,627 @@
+{
+  "matrices": [
+    "20260927T190705Z-0a336ba8",
+    "20260927T220605Z-92362d08",
+    "20260927T234519Z-82f5ea75",
+    "20260928T012748Z-eb7eb11f",
+    "20260928T031547Z-fc7496c3"
+  ],
+  "attempts": 126,
+  "invalid_attempts": [
+    {
+      "matrix_id": "20260927T190705Z-0a336ba8",
+      "run_id": "20260927T200324Z-adeac0a6",
+      "block": "oscillatory-1",
+      "scenario": "workload/scenarios/oscillatory.yaml",
+      "strategy": "KAVACH",
+      "status": "INVALID",
+      "first_reason": "generator_drops_or_missing_requests"
+    },
+    {
+      "matrix_id": "20260927T190705Z-0a336ba8",
+      "run_id": "20260927T201125Z-5fd1b79c",
+      "block": "sustained_overload-1",
+      "scenario": "workload/scenarios/sustained_overload.yaml",
+      "strategy": "STATIC",
+      "status": "INVALID",
+      "first_reason": "generator_drops_or_missing_requests"
+    },
+    {
+      "matrix_id": "20260927T190705Z-0a336ba8",
+      "run_id": "20260927T204355Z-a0025a1d",
+      "block": "recovery-1",
+      "scenario": "workload/scenarios/recovery.yaml",
+      "strategy": "KAVACH",
+      "status": "INVALID",
+      "first_reason": "generator_drops_or_missing_requests"
+    },
+    {
+      "matrix_id": "20260927T234519Z-82f5ea75",
+      "run_id": "20260928T005340Z-39f815e4",
+      "block": "sustained_overload-3",
+      "scenario": "workload/scenarios/sustained_overload.yaml",
+      "strategy": "STATIC",
+      "status": "INVALID",
+      "first_reason": "generator_drops_or_missing_requests"
+    },
+    {
+      "matrix_id": "20260928T012748Z-eb7eb11f",
+      "run_id": "20260928T023224Z-3714c58f",
+      "block": "sustained_overload-4",
+      "scenario": "workload/scenarios/sustained_overload.yaml",
+      "strategy": "STATIC",
+      "status": "INVALID",
+      "first_reason": "generator_drops_or_missing_requests"
+    },
+    {
+      "matrix_id": "20260928T031547Z-fc7496c3",
+      "run_id": "20260928T041554Z-e2c70e08",
+      "block": "sustained_overload-5",
+      "scenario": "workload/scenarios/sustained_overload.yaml",
+      "strategy": "KAVACH",
+      "status": "INVALID",
+      "first_reason": "row:14:incomplete_app_scrapes"
+    }
+  ],
+  "invalid_by_strategy": {
+    "HPA_TUNED": {
+      "attempts": 40,
+      "invalid": 0,
+      "causes": {}
+    },
+    "KAVACH": {
+      "attempts": 43,
+      "invalid": 3,
+      "causes": {
+        "generator_drops_or_missing_requests": 2,
+        "incomplete_app_scrapes": 1
+      }
+    },
+    "STATIC": {
+      "attempts": 43,
+      "invalid": 3,
+      "causes": {
+        "generator_drops_or_missing_requests": 3
+      }
+    }
+  },
+  "valid_runs": 120,
+  "research_eligible_runs": 120,
+  "comparisons": [
+    {
+      "treatment": "KAVACH",
+      "control": "HPA_TUNED",
+      "complete_blocks": 40,
+      "metrics": {
+        "mean_latency_ms": {
+          "n_pairs": 40,
+          "mean_difference": -754.3197510752914,
+          "median_difference": -1.2347318070015034,
+          "ci95_mean_difference": [
+            -1351.5227153335297,
+            -237.31598489880315
+          ],
+          "rank_biserial": -0.7560975609756098,
+          "wilcoxon_p": 8.152759619406424e-06,
+          "treatment_better_if": "negative",
+          "holm_p": 5.706931733584497e-05
+        },
+        "p95_latency_ms": {
+          "n_pairs": 40,
+          "mean_difference": -1139.3142915752833,
+          "median_difference": -8.87902601971291,
+          "ci95_mean_difference": [
+            -2011.6516793636029,
+            -403.1961235963172
+          ],
+          "rank_biserial": -0.6707317073170732,
+          "wilcoxon_p": 0.0001079662160918815,
+          "treatment_better_if": "negative",
+          "holm_p": 0.0005398310804594075
+        },
+        "p99_latency_ms": {
+          "n_pairs": 40,
+          "mean_difference": -783.752146801271,
+          "median_difference": -0.8681024919496849,
+          "ci95_mean_difference": [
+            -1366.099248297596,
+            -279.6441444937958
+          ],
+          "rank_biserial": -0.43902439024390244,
+          "wilcoxon_p": 0.014677642795504653,
+          "treatment_better_if": "negative",
+          "holm_p": 0.04403292838651396
+        },
+        "error_fraction": {
+          "n_pairs": 40,
+          "mean_difference": -0.11447060185185184,
+          "median_difference": 0.0,
+          "ci95_mean_difference": [
+            -0.20663969907407406,
+            -0.024184953703703705
+          ],
+          "rank_biserial": -1.0,
+          "wilcoxon_p": 0.03125,
+          "treatment_better_if": "negative",
+          "holm_p": 0.0625
+        },
+        "slo_violation_s": {
+          "n_pairs": 40,
+          "mean_difference": -22.65,
+          "median_difference": 0.0,
+          "ci95_mean_difference": [
+            -39.7,
+            -7.9
+          ],
+          "rank_biserial": -0.7602339181286549,
+          "wilcoxon_p": 0.0045804820706797835,
+          "treatment_better_if": "negative",
+          "holm_p": 0.018321928282719134
+        },
+        "scaling_delay_mean_s": {
+          "n_pairs": 40,
+          "mean_difference": -31.708333333333336,
+          "median_difference": -16.5,
+          "ci95_mean_difference": [
+            -47.850208333333335,
+            -17.533125000000005
+          ],
+          "rank_biserial": -1.0,
+          "wilcoxon_p": 1.1638555351094802e-06,
+          "treatment_better_if": "negative",
+          "holm_p": 1.0278703017870767e-05
+        },
+        "capacity_deficit_s": {
+          "n_pairs": 40,
+          "mean_difference": -33.65,
+          "median_difference": -25.0,
+          "ci95_mean_difference": [
+            -50.15124999999999,
+            -18.9
+          ],
+          "rank_biserial": -0.8693181818181818,
+          "wilcoxon_p": 1.7582659429437405e-05,
+          "treatment_better_if": "negative",
+          "holm_p": 0.00010549595657662444
+        },
+        "scaling_actions": {
+          "n_pairs": 40,
+          "mean_difference": 1.55,
+          "median_difference": 1.0,
+          "ci95_mean_difference": [
+            1.15,
+            1.95
+          ],
+          "rank_biserial": 0.9734848484848485,
+          "wilcoxon_p": 1.1420781130967519e-06,
+          "treatment_better_if": "negative",
+          "holm_p": 1.0278703017870767e-05
+        },
+        "oscillation_reversals": {
+          "n_pairs": 40,
+          "mean_difference": -0.025,
+          "median_difference": 0.0,
+          "ci95_mean_difference": [
+            -0.175,
+            0.125
+          ],
+          "rank_biserial": -0.14285714285714285,
+          "wilcoxon_p": 1.0,
+          "treatment_better_if": "negative",
+          "holm_p": 1.0
+        },
+        "pod_seconds": {
+          "n_pairs": 40,
+          "mean_difference": 221.75,
+          "median_difference": 119.0,
+          "ci95_mean_difference": [
+            139.74875,
+            313.6
+          ],
+          "rank_biserial": 0.9853658536585366,
+          "wilcoxon_p": 5.605209675652841e-08,
+          "treatment_better_if": "negative",
+          "holm_p": 6.165730643218126e-07
+        },
+        "allocated_pod_seconds": {
+          "n_pairs": 40,
+          "mean_difference": 211.65,
+          "median_difference": 122.0,
+          "ci95_mean_difference": [
+            136.34875,
+            296.10499999999996
+          ],
+          "rank_biserial": 0.9817073170731707,
+          "wilcoxon_p": 6.261744401243904e-08,
+          "treatment_better_if": "negative",
+          "holm_p": 6.261744401243905e-07
+        },
+        "cpu_core_seconds": {
+          "n_pairs": 40,
+          "mean_difference": 15.343029789638962,
+          "median_difference": 1.5240040610141143,
+          "ci95_mean_difference": [
+            4.858185130495749,
+            26.505262561699688
+          ],
+          "rank_biserial": 0.9146341463414634,
+          "wilcoxon_p": 7.839844329282641e-09,
+          "treatment_better_if": "negative",
+          "holm_p": 9.40781319513917e-08
+        },
+        "memory_gb_seconds": {
+          "n_pairs": 40,
+          "mean_difference": 7.521717248,
+          "median_difference": 4.7718154240000015,
+          "ci95_mean_difference": [
+            5.01893203968,
+            10.326363289599996
+          ],
+          "rank_biserial": 0.9853658536585366,
+          "wilcoxon_p": 2.546585164964199e-11,
+          "treatment_better_if": "negative",
+          "holm_p": 3.310560714453459e-10
+        }
+      }
+    },
+    {
+      "treatment": "KAVACH",
+      "control": "STATIC",
+      "complete_blocks": 40,
+      "metrics": {
+        "mean_latency_ms": {
+          "n_pairs": 40,
+          "mean_difference": 42.40616203944728,
+          "median_difference": 7.914113306386522,
+          "ci95_mean_difference": [
+            20.439018111196958,
+            67.1881095118475
+          ],
+          "rank_biserial": 0.8878048780487805,
+          "wilcoxon_p": 3.480272425804287e-08,
+          "treatment_better_if": "negative",
+          "holm_p": 3.1322451832238585e-07
+        },
+        "p95_latency_ms": {
+          "n_pairs": 40,
+          "mean_difference": 347.8483153237903,
+          "median_difference": 29.706687986617908,
+          "ci95_mean_difference": [
+            142.45917219535843,
+            601.2091890342163
+          ],
+          "rank_biserial": 0.8926829268292683,
+          "wilcoxon_p": 2.6917405193671584e-08,
+          "treatment_better_if": "negative",
+          "holm_p": 2.785818227281564e-07
+        },
+        "p99_latency_ms": {
+          "n_pairs": 40,
+          "mean_difference": 877.4703102717467,
+          "median_difference": 180.08895199454855,
+          "ci95_mean_difference": [
+            412.73454506097556,
+            1398.533096241572
+          ],
+          "rank_biserial": 0.8975609756097561,
+          "wilcoxon_p": 2.0700099412351847e-08,
+          "treatment_better_if": "negative",
+          "holm_p": 2.4840119294822216e-07
+        },
+        "error_fraction": {
+          "n_pairs": 40,
+          "mean_difference": 0.0023796296296296295,
+          "median_difference": 0.0,
+          "ci95_mean_difference": [
+            0.00048796296296296294,
+            0.0046616550925925905
+          ],
+          "rank_biserial": 1.0,
+          "wilcoxon_p": 0.0625,
+          "treatment_better_if": "negative",
+          "holm_p": 0.22696759291103466
+        },
+        "slo_violation_s": {
+          "n_pairs": 40,
+          "mean_difference": 4.75,
+          "median_difference": 0.0,
+          "ci95_mean_difference": [
+            2.3,
+            7.4
+          ],
+          "rank_biserial": 1.0,
+          "wilcoxon_p": 0.0009765625,
+          "treatment_better_if": "negative",
+          "holm_p": 0.0068359375
+        },
+        "scaling_delay_mean_s": {
+          "n_pairs": 40,
+          "mean_difference": -10.483333333333334,
+          "median_difference": 11.0,
+          "ci95_mean_difference": [
+            -28.600624999999997,
+            5.900416666666661
+          ],
+          "rank_biserial": 0.3978494623655914,
+          "wilcoxon_p": 0.056879759388764516,
+          "treatment_better_if": "negative",
+          "holm_p": 0.22696759291103466
+        },
+        "capacity_deficit_s": {
+          "n_pairs": 40,
+          "mean_difference": -5.95,
+          "median_difference": 13.0,
+          "ci95_mean_difference": [
+            -24.95,
+            10.9
+          ],
+          "rank_biserial": 0.3978494623655914,
+          "wilcoxon_p": 0.056741898227758665,
+          "treatment_better_if": "negative",
+          "holm_p": 0.22696759291103466
+        },
+        "scaling_actions": {
+          "n_pairs": 40,
+          "mean_difference": 3.325,
+          "median_difference": 4.0,
+          "ci95_mean_difference": [
+            2.925,
+            3.7
+          ],
+          "rank_biserial": 1.0,
+          "wilcoxon_p": 2.532562024801422e-08,
+          "treatment_better_if": "negative",
+          "holm_p": 2.785818227281564e-07
+        },
+        "oscillation_reversals": {
+          "n_pairs": 40,
+          "mean_difference": 0.325,
+          "median_difference": 0.0,
+          "ci95_mean_difference": [
+            0.175,
+            0.5
+          ],
+          "rank_biserial": 1.0,
+          "wilcoxon_p": 0.00048828125,
+          "treatment_better_if": "negative",
+          "holm_p": 0.00390625
+        },
+        "pod_seconds": {
+          "n_pairs": 40,
+          "mean_difference": -81.65,
+          "median_difference": -55.0,
+          "ci95_mean_difference": [
+            -145.35249999999996,
+            -18.25
+          ],
+          "rank_biserial": -0.44634146341463415,
+          "wilcoxon_p": 0.013876210223993712,
+          "treatment_better_if": "negative",
+          "holm_p": 0.08325726134396227
+        },
+        "allocated_pod_seconds": {
+          "n_pairs": 40,
+          "mean_difference": -71.05,
+          "median_difference": -45.0,
+          "ci95_mean_difference": [
+            -136.40249999999997,
+            -6.447500000000036
+          ],
+          "rank_biserial": -0.38461538461538464,
+          "wilcoxon_p": 0.03627687132285806,
+          "treatment_better_if": "negative",
+          "holm_p": 0.1813843566142903
+        },
+        "cpu_core_seconds": {
+          "n_pairs": 40,
+          "mean_difference": -1.9310364445435446,
+          "median_difference": -1.7087475990145293,
+          "ci95_mean_difference": [
+            -2.33360340470293,
+            -1.575009821331435
+          ],
+          "rank_biserial": -1.0,
+          "wilcoxon_p": 1.8189894035458565e-12,
+          "treatment_better_if": "negative",
+          "holm_p": 2.3646862246096134e-11
+        },
+        "memory_gb_seconds": {
+          "n_pairs": 40,
+          "mean_difference": -1.5024539647999995,
+          "median_difference": -1.4706647040000007,
+          "ci95_mean_difference": [
+            -4.71844741632,
+            1.8840662681599993
+          ],
+          "rank_biserial": -0.2658536585365854,
+          "wilcoxon_p": 0.14608894804041483,
+          "treatment_better_if": "negative",
+          "holm_p": 0.22696759291103466
+        }
+      }
+    },
+    {
+      "treatment": "HPA_TUNED",
+      "control": "STATIC",
+      "complete_blocks": 40,
+      "metrics": {
+        "mean_latency_ms": {
+          "n_pairs": 40,
+          "mean_difference": 796.7259131147387,
+          "median_difference": 12.299521691090126,
+          "ci95_mean_difference": [
+            264.8737108010984,
+            1415.664755694972
+          ],
+          "rank_biserial": 0.9439024390243902,
+          "wilcoxon_p": 1.1641532182693481e-09,
+          "treatment_better_if": "negative",
+          "holm_p": 1.280568540096283e-08
+        },
+        "p95_latency_ms": {
+          "n_pairs": 40,
+          "mean_difference": 1487.1626068990736,
+          "median_difference": 72.18897998973262,
+          "ci95_mean_difference": [
+            621.9803810628583,
+            2485.7612007287385
+          ],
+          "rank_biserial": 0.9146341463414634,
+          "wilcoxon_p": 7.839844329282641e-09,
+          "treatment_better_if": "negative",
+          "holm_p": 7.839844329282641e-08
+        },
+        "p99_latency_ms": {
+          "n_pairs": 40,
+          "mean_difference": 1661.2224570730177,
+          "median_difference": 244.83217451779637,
+          "ci95_mean_difference": [
+            765.3704362811186,
+            2685.8594860292214
+          ],
+          "rank_biserial": 0.9,
+          "wilcoxon_p": 1.8109858501702547e-08,
+          "treatment_better_if": "negative",
+          "holm_p": 1.6298872651532292e-07
+        },
+        "error_fraction": {
+          "n_pairs": 40,
+          "mean_difference": 0.11685023148148148,
+          "median_difference": 0.0,
+          "ci95_mean_difference": [
+            0.02465902777777778,
+            0.2107289699074074
+          ],
+          "rank_biserial": 1.0,
+          "wilcoxon_p": 0.03125,
+          "treatment_better_if": "negative",
+          "holm_p": 0.03125
+        },
+        "slo_violation_s": {
+          "n_pairs": 40,
+          "mean_difference": 27.4,
+          "median_difference": 0.0,
+          "ci95_mean_difference": [
+            10.7,
+            46.75
+          ],
+          "rank_biserial": 1.0,
+          "wilcoxon_p": 0.00042530879107761883,
+          "treatment_better_if": "negative",
+          "holm_p": 0.0008506175821552377
+        },
+        "scaling_delay_mean_s": {
+          "n_pairs": 40,
+          "mean_difference": 21.225,
+          "median_difference": 16.0,
+          "ci95_mean_difference": [
+            15.975,
+            26.575
+          ],
+          "rank_biserial": 1.0,
+          "wilcoxon_p": 1.5361518492174947e-06,
+          "treatment_better_if": "negative",
+          "holm_p": 9.216911095304969e-06
+        },
+        "capacity_deficit_s": {
+          "n_pairs": 40,
+          "mean_difference": 27.7,
+          "median_difference": 26.0,
+          "ci95_mean_difference": [
+            21.1,
+            34.5
+          ],
+          "rank_biserial": 1.0,
+          "wilcoxon_p": 1.6731192718520786e-06,
+          "treatment_better_if": "negative",
+          "holm_p": 9.216911095304969e-06
+        },
+        "scaling_actions": {
+          "n_pairs": 40,
+          "mean_difference": 1.775,
+          "median_difference": 2.0,
+          "ci95_mean_difference": [
+            1.35,
+            2.2
+          ],
+          "rank_biserial": 1.0,
+          "wilcoxon_p": 1.6278654038893762e-06,
+          "treatment_better_if": "negative",
+          "holm_p": 9.216911095304969e-06
+        },
+        "oscillation_reversals": {
+          "n_pairs": 40,
+          "mean_difference": 0.35,
+          "median_difference": 0.0,
+          "ci95_mean_difference": [
+            0.2,
+            0.5
+          ],
+          "rank_biserial": 1.0,
+          "wilcoxon_p": 0.0001828106329818348,
+          "treatment_better_if": "negative",
+          "holm_p": 0.0005484318989455045
+        },
+        "pod_seconds": {
+          "n_pairs": 40,
+          "mean_difference": -303.4,
+          "median_difference": -221.0,
+          "ci95_mean_difference": [
+            -367.40124999999995,
+            -243.3
+          ],
+          "rank_biserial": -1.0,
+          "wilcoxon_p": 3.529200939163127e-08,
+          "treatment_better_if": "negative",
+          "holm_p": 2.624805922873592e-07
+        },
+        "allocated_pod_seconds": {
+          "n_pairs": 40,
+          "mean_difference": -282.7,
+          "median_difference": -210.0,
+          "ci95_mean_difference": [
+            -342.65124999999995,
+            -226.14750000000004
+          ],
+          "rank_biserial": -1.0,
+          "wilcoxon_p": 3.28100740359199e-08,
+          "treatment_better_if": "negative",
+          "holm_p": 2.624805922873592e-07
+        },
+        "cpu_core_seconds": {
+          "n_pairs": 40,
+          "mean_difference": -17.274066234182506,
+          "median_difference": -3.284533349896151,
+          "ci95_mean_difference": [
+            -28.456882169206732,
+            -6.829269289220508
+          ],
+          "rank_biserial": -1.0,
+          "wilcoxon_p": 1.8189894035458565e-12,
+          "treatment_better_if": "negative",
+          "holm_p": 2.3646862246096134e-11
+        },
+        "memory_gb_seconds": {
+          "n_pairs": 40,
+          "mean_difference": -9.024171212799999,
+          "median_difference": -6.837829632,
+          "ci95_mean_difference": [
+            -11.011732648959997,
+            -7.168190474239999
+          ],
+          "rank_biserial": -1.0,
+          "wilcoxon_p": 1.8189894035458565e-12,
+          "treatment_better_if": "negative",
+          "holm_p": 2.3646862246096134e-11
+        }
+      }
+    }
+  ],
+  "figures": [
+    "C:\\Users\\Acer\\Desktop\\Kavach Ai\\docs\\evidence\\phase9-analysis\\p95_latency_ms.png",
+    "C:\\Users\\Acer\\Desktop\\Kavach Ai\\docs\\evidence\\phase9-analysis\\slo_violation_s.png",
+    "C:\\Users\\Acer\\Desktop\\Kavach Ai\\docs\\evidence\\phase9-analysis\\pod_seconds.png",
+    "C:\\Users\\Acer\\Desktop\\Kavach Ai\\docs\\evidence\\phase9-analysis\\capacity_deficit_s.png"
+  ],
+  "notes": "Differences are treatment minus control; negative favours the treatment for every metric. Holm correction is applied within each comparison."
+}

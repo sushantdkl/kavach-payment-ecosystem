@@ -1,0 +1,440 @@
+{
+  "generated_utc": "2026-09-28T04:57:36.007103+00:00",
+  "git_commit": "9c3b626a4d14e88cb5ad1659d83fef1d1ae4f631",
+  "question": "How do the deployed simulation-trained models perform on measured test runs?",
+  "partition": {
+    "train": [
+      "20260906T093127Z-85049d0d",
+      "20260916T055335Z-23dcfc6d",
+      "20260916T071451Z-0b23e83e",
+      "20260916T071638Z-da188d0b",
+      "20260916T071822Z-60ce6b01",
+      "20260916T072004Z-0fd0ff43",
+      "20260916T072147Z-0e6789b5",
+      "20260916T072330Z-42abe308",
+      "20260916T072512Z-9b304bdd",
+      "20260916T072655Z-78555f63",
+      "20260916T072838Z-8ecd4cc8",
+      "20260916T073223Z-47682668",
+      "20260916T073413Z-19a590af",
+      "20260916T073636Z-2dd87d1a",
+      "20260916T073828Z-e2b32148",
+      "20260916T074018Z-de139dc2",
+      "20260916T074209Z-34c97763",
+      "20260916T074400Z-bd94db19",
+      "20260916T074550Z-d27952ad",
+      "20260916T074741Z-2a2cb788",
+      "20260916T074930Z-be1ccb8c",
+      "20260916T075120Z-8cd447a9",
+      "20260923T043156Z-12e0d5a1",
+      "20260926T045317Z-7c39d5f0",
+      "20260926T045715Z-e379ca3c",
+      "20260926T051123Z-eb623e8e",
+      "20260926T051528Z-af2e3c61",
+      "20260926T052327Z-478cff68",
+      "20260926T052729Z-9314c214",
+      "20260926T053129Z-2edbf86d",
+      "20260926T053528Z-9c4972e1",
+      "20260926T053927Z-31625507",
+      "20260926T054328Z-cd8d7603",
+      "20260926T055350Z-3164a07b",
+      "20260926T055757Z-a088b1ef",
+      "20260926T062559Z-e59d9333",
+      "20260926T063001Z-710f0a95",
+      "20260926T064726Z-9d8448ea",
+      "20260926T065128Z-0f9a127f",
+      "20260926T070442Z-343b1f29",
+      "20260926T071245Z-d5fa1dc8",
+      "20260926T071645Z-9c866f8b",
+      "20260926T072044Z-dbc7ed3a"
+    ],
+    "validation": [
+      "20260926T072443Z-d447a484",
+      "20260926T140612Z-c4dfbfa2",
+      "20260926T141029Z-2c174e09",
+      "20260926T141440Z-ac9daaf1",
+      "20260926T141842Z-49c01627",
+      "20260926T142243Z-f07546f0",
+      "20260926T143049Z-1e90f7ea",
+      "20260926T143502Z-25ab480c",
+      "20260926T143909Z-9f285729",
+      "20260926T144420Z-c2c4c1de",
+      "20260926T144825Z-819a8e9a",
+      "20260926T145223Z-ee49c512",
+      "20260926T145622Z-17d10138",
+      "20260926T155757Z-f3cf341b"
+    ],
+    "test": [
+      "20260926T160608Z-56be97c3",
+      "20260926T161430Z-f75094fe",
+      "20260926T161844Z-79fbe425",
+      "20260926T162253Z-72f228bb",
+      "20260926T162655Z-6b4775af",
+      "20260926T163507Z-a0cc6968",
+      "20260926T163908Z-d07eaa4f",
+      "20260926T164421Z-e7c317bd",
+      "20260926T164839Z-ed6a7b93",
+      "20260926T165237Z-c5618ffa",
+      "20260926T165636Z-60944eee",
+      "20260926T170053Z-ee96d1f8",
+      "20260926T170453Z-72f72100",
+      "20260926T170854Z-63f01536",
+      "20260926T171656Z-46018ac5"
+    ]
+  },
+  "artifacts": {
+    "directory": "C:\\Users\\Acer\\Desktop\\kavach-phase3-runner\\ml\\artifacts",
+    "forecaster": "forecast-h10-random_forest.pkl",
+    "forecaster_sha256": "a2258030fc8e8ddfe5df6cba3d536de72dae139144a1095acc74db1d1050bae4",
+    "classifier": "pattern-xgboost.pkl",
+    "classifier_sha256": "56c3182b610674c56dc4a5068b45455818707ef58be93181820d509e85f18b82",
+    "git_commit": "2b82153ba284fc9da10a3ed3d16c9d3787eb2477"
+  },
+  "horizon_s": 10,
+  "effective_horizon_s": 10,
+  "series": [
+    "20260926T160608Z-56be97c3",
+    "20260926T161430Z-f75094fe",
+    "20260926T161844Z-79fbe425",
+    "20260926T162253Z-72f228bb",
+    "20260926T162655Z-6b4775af",
+    "20260926T163507Z-a0cc6968",
+    "20260926T163908Z-d07eaa4f",
+    "20260926T164421Z-e7c317bd",
+    "20260926T164839Z-ed6a7b93",
+    "20260926T165237Z-c5618ffa",
+    "20260926T165636Z-60944eee",
+    "20260926T170053Z-ee96d1f8",
+    "20260926T170453Z-72f72100",
+    "20260926T170854Z-63f01536",
+    "20260926T171656Z-46018ac5"
+  ],
+  "forecast": {
+    "deployed": "random_forest",
+    "model": {
+      "n": 1131,
+      "mae": 36.2010970880104,
+      "rmse": 58.37719040512694,
+      "smape_pct": 46.99758565561306,
+      "mape_pct_nonzero": 86.60560004028177,
+      "mape_excluded_zero_targets": 0,
+      "mae_skill_vs_last_value": 0.20699792168809716
+    },
+    "last_value": {
+      "n": 1131,
+      "mae": 45.650696357660514,
+      "rmse": 73.20684212246505,
+      "smape_pct": 49.34859922791451,
+      "mape_pct_nonzero": 114.2380960350581,
+      "mape_excluded_zero_targets": 0
+    }
+  },
+  "pattern": {
+    "deployed": "xgboost",
+    "classes": [
+      "steady",
+      "ramp",
+      "flash",
+      "oscillatory",
+      "sustained_overload",
+      "recovery"
+    ],
+    "accuracy": 0.6567164179104478,
+    "macro_f1": 0.641987850928501,
+    "per_class": {
+      "steady": {
+        "precision": 0.4984894259818731,
+        "recall": 0.8291457286432161,
+        "f1": 0.6226415094339622,
+        "support": 199
+      },
+      "ramp": {
+        "precision": 0.9171974522292994,
+        "recall": 0.7422680412371134,
+        "f1": 0.8205128205128205,
+        "support": 194
+      },
+      "flash": {
+        "precision": 0.5619469026548672,
+        "recall": 0.7514792899408284,
+        "f1": 0.6430379746835443,
+        "support": 169
+      },
+      "oscillatory": {
+        "precision": 0.6038961038961039,
+        "recall": 0.49732620320855614,
+        "f1": 0.5454545454545454,
+        "support": 187
+      },
+      "sustained_overload": {
+        "precision": 0.8840579710144928,
+        "recall": 0.291866028708134,
+        "f1": 0.43884892086330934,
+        "support": 209
+      },
+      "recovery": {
+        "precision": 0.7509293680297398,
+        "recall": 0.8145161290322581,
+        "f1": 0.781431334622824,
+        "support": 248
+      }
+    },
+    "confusion_matrix": [
+      [
+        165,
+        2,
+        0,
+        7,
+        0,
+        25
+      ],
+      [
+        48,
+        144,
+        2,
+        0,
+        0,
+        0
+      ],
+      [
+        17,
+        11,
+        127,
+        6,
+        0,
+        8
+      ],
+      [
+        38,
+        0,
+        44,
+        93,
+        8,
+        4
+      ],
+      [
+        21,
+        0,
+        53,
+        44,
+        61,
+        30
+      ],
+      [
+        42,
+        0,
+        0,
+        4,
+        0,
+        202
+      ]
+    ],
+    "confusion_axes": "rows=true, columns=predicted, order=classes",
+    "failure_examples": [
+      {
+        "series": "20260926T160608Z-56be97c3",
+        "source": "MEASURED",
+        "offset_s": 16,
+        "true": "ramp",
+        "predicted": "steady",
+        "trailing_rps": [
+          10.0,
+          10.3,
+          12.8,
+          15.2,
+          17.8,
+          20.0,
+          20.0,
+          20.0
+        ]
+      },
+      {
+        "series": "20260926T161430Z-f75094fe",
+        "source": "MEASURED",
+        "offset_s": 46,
+        "true": "flash",
+        "predicted": "steady",
+        "trailing_rps": [
+          20.0,
+          20.0,
+          20.0,
+          20.0,
+          20.0,
+          20.0,
+          20.0,
+          20.0
+        ]
+      },
+      {
+        "series": "20260926T161430Z-f75094fe",
+        "source": "MEASURED",
+        "offset_s": 50,
+        "true": "flash",
+        "predicted": "ramp",
+        "trailing_rps": [
+          20.0,
+          20.0,
+          20.0,
+          20.0,
+          20.0,
+          20.0,
+          20.0,
+          57.3
+        ]
+      },
+      {
+        "series": "20260926T161430Z-f75094fe",
+        "source": "MEASURED",
+        "offset_s": 52,
+        "true": "flash",
+        "predicted": "oscillatory",
+        "trailing_rps": [
+          20.0,
+          20.0,
+          20.0,
+          20.0,
+          20.0,
+          20.0,
+          57.3,
+          89.7
+        ]
+      },
+      {
+        "series": "20260926T161430Z-f75094fe",
+        "source": "MEASURED",
+        "offset_s": 88,
+        "true": "flash",
+        "predicted": "recovery",
+        "trailing_rps": [
+          196.2,
+          196.6,
+          199.6,
+          207.0,
+          181.7,
+          179.9,
+          177.6,
+          180.9
+        ]
+      },
+      {
+        "series": "20260926T161430Z-f75094fe",
+        "source": "MEASURED",
+        "offset_s": 160,
+        "true": "recovery",
+        "predicted": "steady",
+        "trailing_rps": [
+          20.1,
+          19.9,
+          19.9,
+          20.1,
+          20.7,
+          20.0,
+          20.5,
+          19.8
+        ]
+      },
+      {
+        "series": "20260926T161844Z-79fbe425",
+        "source": "MEASURED",
+        "offset_s": 102,
+        "true": "steady",
+        "predicted": "oscillatory",
+        "trailing_rps": [
+          150.8,
+          149.4,
+          126.5,
+          95.8,
+          62.6,
+          31.2,
+          20.3,
+          17.7
+        ]
+      },
+      {
+        "series": "20260926T162253Z-72f228bb",
+        "source": "MEASURED",
+        "offset_s": 16,
+        "true": "oscillatory",
+        "predicted": "steady",
+        "trailing_rps": [
+          10.0,
+          10.0,
+          10.0,
+          10.0,
+          10.0,
+          10.0,
+          10.0,
+          10.0
+        ]
+      },
+      {
+        "series": "20260926T162253Z-72f228bb",
+        "source": "MEASURED",
+        "offset_s": 22,
+        "true": "oscillatory",
+        "predicted": "sustained_overload",
+        "trailing_rps": [
+          10.0,
+          10.0,
+          10.0,
+          10.0,
+          10.0,
+          10.0,
+          32.8,
+          74.1
+        ]
+      },
+      {
+        "series": "20260926T162253Z-72f228bb",
+        "source": "MEASURED",
+        "offset_s": 32,
+        "true": "oscillatory",
+        "predicted": "flash",
+        "trailing_rps": [
+          10.0,
+          32.8,
+          74.1,
+          114.0,
+          154.4,
+          173.5,
+          173.4,
+          179.8
+        ]
+      },
+      {
+        "series": "20260926T162655Z-6b4775af",
+        "source": "MEASURED",
+        "offset_s": 16,
+        "true": "sustained_overload",
+        "predicted": "flash",
+        "trailing_rps": [
+          10.0,
+          35.1,
+          73.6,
+          89.3,
+          123.2,
+          126.4,
+          130.8,
+          189.1
+        ]
+      },
+      {
+        "series": "20260926T162655Z-6b4775af",
+        "source": "MEASURED",
+        "offset_s": 18,
+        "true": "sustained_overload",
+        "predicted": "steady",
+        "trailing_rps": [
+          35.1,
+          73.6,
+          89.3,
+          123.2,
+          126.4,
+          130.8,
+          189.1,
+          165.1
+        ]
+      }
+    ]
+  }
+}

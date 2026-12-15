@@ -32,3 +32,6 @@
 - The first cost of signing out was 0.05 ms, which is impossible. The cost of 907 sign-ins had been subtracted. Accounts
   and sessions are now prepared before the run.
 - Compiling on the same computer during a run made the client late. The run was marked invalid and repeated.
+- **Everything froze for seconds under load.** Memory, disk, database and single programs were ruled out one by one.
+  Windows' counters then showed the processor falling from about 171% to 19% of its 2.1 GHz base speed. The collection
+  was stopped. Its first runs were already marked invalid, because the client was late.

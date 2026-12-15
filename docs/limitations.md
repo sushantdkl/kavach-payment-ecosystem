@@ -14,9 +14,8 @@
 7. **Five repetitions.** One kind of demand alone cannot show significance ([protocol](experiments/protocol.md)).
 8. **The service objective and the families of demand are our choice.** Others could favour another strategy.
 9. **Unusual is not malicious.** The detector is judged on planned attack-like requests sent to our own cluster.
-10. **Short freezes of the whole computer.** Windows had little free memory and sometimes swapped, which stopped
-    every pod and the scripted customers for up to four seconds. Runs in which it was noticeable are invalid. The
-    rest adds noise to all strategies alike, because their order is random.
+10. **The laptop slows itself down.** Under load its processor sometimes fell from about 3.6 to 0.4 GHz for a few
+    seconds, which stops every pod and the scripted customers. Runs in which our client was late are invalid.
 11. **Literature review by one person**, mostly from abstracts and selected passages.
 
 ## Of the payment platform

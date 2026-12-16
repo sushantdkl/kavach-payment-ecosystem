@@ -28,3 +28,6 @@ frontend/playwright-report/
 
 # Passwords of local sandbox accounts
 data/sandbox-accounts.json
+
+# Local editor and assistant settings
+.claude/

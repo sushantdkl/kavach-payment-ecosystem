@@ -4,11 +4,11 @@
 |---|---|
 | Research, architecture, decisions | Done. Supervisor's review and the ethics answer are open |
 | Payment platform, website, ledger | Done and tested |
-| Kavach: measuring, forecasting, deciding, scaling, training | Built and tested; waits for recorded data |
+| Kavach AI | Measurement, control and training tested. Initial forecast candidates rejected |
 | Docker, Kubernetes, Prometheus | Running |
-| Endpoint costs | Measured |
-| Capacity, pod start, agreement with Prometheus | Measured |
-| Training data | Being collected |
+| Endpoint costs | Recorded before MPIN. Repeat required |
+| Capacity, pod start, agreement with Prometheus | Recorded before MPIN. Repeat required |
+| Training data | Two valid historical collection runs. Full collection pending |
 | Offline studies | Next |
 | Tuning, comparison, components | After that, by the frozen [protocol](experiments/protocol.md) |
 
@@ -67,3 +67,11 @@
 - Passwords need 6 characters instead of 15, at the owner's request. The cost of that is in
   [ADR 0005](adr/0005-authentication.md).
 - The laptop ran on battery from 22:05, at 88% of its base speed. The collection was paused until it had power again.
+
+### 16 December 2026, product verification
+
+- Updated the public site, security, wallet, shop, staff and AI portals. [Start here](design/user-flows.md).
+- Verified the local build with 17 Edge tests and a separate accessibility sample. Two PostgreSQL backups were restored and checked. See [test evidence](audit/functionality-verification.md).
+- Retested the model loader and training jobs on recorded data. Both candidates lost to the latest-value rule. Formal comparisons remain pending.
+- Prepared a [separate thesis review copy](thesis/report/README.md) including the revised screens and remaining author tasks.
+- Deployed all three images to the existing cluster and completed both migrations. The same 17 Edge tests passed on port 8080. All five Prometheus targets reported up. Both controllers remained in Shadow mode. The formal post-MPIN runs remain paused on battery power.

@@ -110,8 +110,9 @@ class Auth:
         self.events("login", "ok", account_id=account.id, session_id=session_id)
         return Tokens(self.signer.issue(account.id, session_id), refresh, self.signer.lifetime)
 
-    async def trust_device(self, who: Principal) -> str:
+    async def trust_device(self, who: Principal, password: str) -> str:
         """Lets this browser sign in with the PIN, which is worth nothing in another browser."""
+        await self._prove(who, password)
         token = self.secrets.refresh_token()
         async with self.transaction() as tx:
             if await tx.pins.state(who.account_id) is None:

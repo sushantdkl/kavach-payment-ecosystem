@@ -1,6 +1,12 @@
 /** What the payment platform answers. Every amount is a whole number of paisa. */
 export type Permission =
-  | "see" | "freeze" | "decide_merchant" | "check_ledger" | "change_roles" | "see_kavach" | "operate_kavach";
+  | "see"
+  | "freeze"
+  | "decide_merchant"
+  | "check_ledger"
+  | "change_roles"
+  | "see_kavach"
+  | "operate_kavach";
 export type Role = "customer" | "viewer" | "operator" | "finance" | "administrator";
 export type Session = {
   account_id: string;
@@ -14,7 +20,7 @@ export type Session = {
 export type Tokens = { access_token: string; refresh_token: string; expires_in: number };
 export type Page<T> = { items: T[]; next: string | null };
 
-export type Wallet = { balance: number; top_up_left_today: number };
+export type Wallet = { pay_id: string; balance: number; top_up_left_today: number };
 export type MovementKind = "top_up" | "transfer" | "payment" | "refund";
 export type Movement = {
   position: number;
@@ -54,6 +60,7 @@ export type Payment = {
 export type Refund = { id: string; amount: number; reason: string; created_at: string };
 export type MerchantStatus = "pending" | "approved" | "declined" | "suspended";
 export type Merchant = {
+  pay_id: string;
   id: string;
   name: string;
   category: string;

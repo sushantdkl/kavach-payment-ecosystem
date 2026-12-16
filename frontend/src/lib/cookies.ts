@@ -4,7 +4,8 @@ export const ACCESS = "kavach_access";
 export const REFRESH = "kavach_refresh";
 
 /** httpOnly keeps both tokens out of reach of any script running in the page. */
-const shared = {
+export const DEVICE = "kavach_device";
+export const shared = {
   httpOnly: true,
   sameSite: "lax",
   secure: process.env.NODE_ENV === "production",

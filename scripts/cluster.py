@@ -52,6 +52,7 @@ def secret(name: str, values: dict[str, str]) -> None:
 def make_secrets() -> None:
     """An existing database keeps its passwords, so existing secrets are left alone."""
     if kubectl("get", "secret", "ai-service-token", "-o", "name", quiet=True):
+        add_pin_key()
         return
     owner, pay, ai = (secrets.token_hex(24) for _ in range(3))
     image = f"{NAME}/backend:{VERSION}"
@@ -72,10 +73,19 @@ def make_secrets() -> None:
             "DATABASE_URL": address("kavach_pay_app", pay, "kavach_pay_db"),
             "JWT_PRIVATE_KEY": key,
             "WEBHOOK_KEY": secrets.token_hex(32),
+            "PIN_KEY": secrets.token_hex(32),
         },
     )
     secret("ai", {"DATABASE_URL": address("kavach_ai_app", ai, "kavach_ai_db")})
     secret("ai-service-token", {"token": secrets.token_hex(32)})
+
+
+def add_pin_key() -> None:
+    """Clusters from before the payment PIN have a secret without this key."""
+    found = json.loads(kubectl("get", "secret", "backend", "-o", "json", quiet=True))
+    if "PIN_KEY" not in found["data"]:
+        found["stringData"] = {"PIN_KEY": secrets.token_hex(32)}
+        kubectl("replace", "-f", "-", stdin=json.dumps(found))
 
 
 def config_map(name: str, *files: str) -> None:

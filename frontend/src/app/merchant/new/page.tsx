@@ -8,9 +8,13 @@ export const metadata: Metadata = { title: "New payment" };
 export default async function NewPage() {
   const shop = await currentShop();
   return (
-    <div className="max-w-[440px]">
+    <div className="form-sheet">
       <PageTitle>New payment</PageTitle>
-      {shop.status === "approved" ? <AskPaymentForm /> : <Notice tone="warn">Your shop cannot take payments until it is approved.</Notice>}
+      {shop.status === "approved" ? (
+        <AskPaymentForm />
+      ) : (
+        <Notice tone="warn">Your shop cannot take payments until it is approved.</Notice>
+      )}
     </div>
   );
 }

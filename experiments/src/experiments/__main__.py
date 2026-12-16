@@ -29,7 +29,7 @@ from kavach_ai.infrastructure import logs
 from kavach_ai.infrastructure.persistence.store import connect
 
 from . import capacity, checks, protocol, studies
-from .people import People, load_password
+from .people import People, load_secrets
 from .runner import SERVICES, Lab
 from .workloads import FAMILIES, make
 
@@ -239,7 +239,7 @@ async def run(commands: list[str]) -> None:
     if sys.platform != "win32":
         asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, asyncio.current_task().cancel)
     disk = Path(os.environ.get("DISK", "/data"))
-    people = People(load_password(disk), signers=1500, payers=200, shops=10)
+    people = People(*load_secrets(disk), signers=1500, payers=200, shops=10)
     pool = await connect(os.environ["DATABASE_URL"], "experiments")
     async with Lab.kubernetes() as http:
         lab = Lab(pool, http, people, disk)

@@ -30,22 +30,35 @@ export default async function ReceiptPage({ params, searchParams }: PageProps<"/
     ["Balance after", `Rs. ${rupees(m.balance_after)}`],
   ];
   if (m.note) rows.push(["Note", m.note]);
-  if (m.payment_reference) rows.push(["Payment reference", <span key="r" className="font-mono text-[13px] break-all">{m.payment_reference}</span>]);
-  rows.push(["Transaction", <span key="t" className="font-mono text-[13px] break-all">{m.id}</span>]);
+  if (m.payment_reference)
+    rows.push([
+      "Payment reference",
+      <span key="r" className="font-mono text-[13px] break-all">
+        {m.payment_reference}
+      </span>,
+    ]);
+  rows.push([
+    "Transaction",
+    <span key="t" className="font-mono text-[13px] break-all">
+      {m.id}
+    </span>,
+  ]);
   return (
-    <div className="max-w-[560px]">
+    <div className="mx-auto max-w-[560px]">
       {done && (
         <div className="no-print mb-6">
-          <Notice tone="good">Done. The money has moved.</Notice>
+          <Notice tone="good">Transaction confirmed.</Notice>
         </div>
       )}
-      <article className="rounded-lg border border-border bg-surface p-8">
+      <article className="rounded-lg border border-border bg-surface p-5 sm:p-8">
         <h1 className="text-[13px] leading-5 font-normal tracking-normal text-muted">Receipt</h1>
-        <p className="mt-1 mb-6 text-[32px] leading-10 font-medium tracking-[-0.02em] tabular-nums">Rs. {rupees(Math.abs(m.amount))}</p>
+        <p className="mt-1 mb-6 text-[clamp(22px,5vw,32px)] leading-10 font-medium tracking-[-0.02em] tabular-nums">
+          Rs. {rupees(Math.abs(m.amount))}
+        </p>
         <Details rows={rows} />
         <p className="mt-6 text-[13px] text-muted">Kavach Pay sandbox. No real money was moved.</p>
       </article>
-      <div className="no-print mt-6 flex items-center gap-6">
+      <div className="no-print mt-6 flex flex-wrap items-center gap-6">
         <Print />
         <TextLink href="/customer/history">All activity</TextLink>
       </div>

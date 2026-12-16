@@ -24,7 +24,7 @@ INSIDE = r'''
 import json, sys, urllib.error, urllib.request, uuid
 
 AUTH, PAY = "http://backend-auth:8000", "http://backend-payments:8000"
-people, shop = json.loads(sys.argv[1]), sys.argv[2] == "shop"
+people, shop = json.load(sys.stdin), sys.argv[1] == "shop"
 
 def ask(method, url, body=None, token=None):
     headers = {"Content-Type": "application/json", "Idempotency-Key": uuid.uuid4().hex}
@@ -50,6 +50,7 @@ if not shop:
         if status not in (201, 409):
             sys.exit(f"{p['email']}: {status} {reply}")
         sign_in(p)
+
 else:
     status, reply = ask("POST", PAY + "/v1/merchant", {"name": "Himal Books", "category": "Books"},
                         sign_in(people["merchant"]))
@@ -66,7 +67,7 @@ else:
 
 
 def inside(people: dict, part: str) -> None:
-    kubectl("exec", "deploy/backend-webhooks", "--", "python", "-c", INSIDE, json.dumps(people), part)
+    kubectl("exec", "-i", "deploy/backend-webhooks", "--", "python", "-c", INSIDE, part, stdin=json.dumps(people))
 
 
 if __name__ == "__main__":
@@ -78,6 +79,9 @@ if __name__ == "__main__":
         }
         FILE.write_text(json.dumps(made, indent=2), encoding="utf-8")
     people = json.loads(FILE.read_text(encoding="utf-8"))
+    # MPIN enrolment is done by the owner in Security. Never put PINs in this file.
+    for person in people.values():
+        person.pop("pin", None)
     inside(people, "people")
     staff(people["administrator"]["email"])
     inside(people, "shop")

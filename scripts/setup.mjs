@@ -44,7 +44,7 @@ run("uv sync --directory backend");
 if (!existsSync("backend/signing-key.pem")) {
   writeFileSync("backend/signing-key.pem", run(`${backend} generate-key`, { capture: true }));
 }
-keep(env, "WEBHOOK_KEY", () => randomBytes(32).toString("hex"));
+for (const name of ["WEBHOOK_KEY", "PIN_KEY"]) keep(env, name, () => randomBytes(32).toString("hex"));
 run(`${backend} create-database`, owner);
 run(`${backend} migrate`, owner);
 keep(env, "DATABASE_URL", () => run(`${backend} allow-sign-in`, { ...owner, capture: true }).trim().split("\n").at(-1).trim());

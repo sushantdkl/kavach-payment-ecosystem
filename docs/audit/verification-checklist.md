@@ -363,3 +363,17 @@ Paths without a folder are inside `docs/`, `backend/` or `ai/`.
 | Required academic disclosures preserved | Done | ethics/ai-use-log.md |
 | Correct repository pushed | **Open** | No GitHub address was given |
 | Final implementation audit completed | **Open** | After the experiments |
+
+## Product checks added on 16 December 2026
+
+These checks supplement the original 280-item inventory. The earlier total refers to that inventory.
+
+- [x] Separate password sign-in, trust enrolment, MPIN authorisation and recovery.
+- [x] Refuse an edited review, a wrong MPIN and an unauthorised receipt.
+- [x] Receive a transfer, scan personal and shop QRs, pay by link and return part of a payment.
+- [x] Check transactions and the ledger, verify a new wallet observation on the AI page.
+- [x] Check [responsive layouts and accessibility](../design/accessibility-audit.md).
+- [x] Verify both database restores and run [model checks](functionality-verification.md) on a separate copy.
+- [x] Deploy to the original cluster, repeat all 17 Edge tests and check Prometheus targets and Kubernetes events.
+- [ ] Verify a physical mobile camera and assistive technology.
+- [ ] Complete post-MPIN measurements and matched comparison runs before filling in the research results.

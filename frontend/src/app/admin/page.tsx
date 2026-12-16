@@ -1,3 +1,5 @@
+import { currentSession } from "@/lib/session";
+import { Panel } from "@/components/ui/panel";
 import type { Metadata } from "next";
 import { Figures, Notice, PageTitle } from "@/components/ui/panel";
 import { TextLink } from "@/components/ui/table";
@@ -9,7 +11,11 @@ import type { Overview, Reconciliation } from "@/types/payment";
 export const metadata: Metadata = { title: "Administration" };
 
 export default async function AdminPage() {
-  const [o, checks] = await Promise.all([load<Overview>("/v1/admin/overview"), load<Reconciliation[]>("/v1/admin/reconciliations")]);
+  const [o, checks] = await Promise.all([
+    load<Overview>("/v1/admin/overview"),
+    load<Reconciliation[]>("/v1/admin/reconciliations"),
+  ]);
+  const me = await currentSession();
   const last = checks[0];
   return (
     <>
@@ -39,6 +45,14 @@ export default async function AdminPage() {
             },
           ]}
         />
+        <Panel title="Operations">
+          <div className="flex flex-wrap gap-x-6 gap-y-4">
+            <TextLink href="/admin/merchants?status=pending">Shop reviews ({o.waiting_merchants})</TextLink>
+            <TextLink href="/admin/ledger">Reconcile ledger</TextLink>
+            <TextLink href="/admin/audit">Audit log</TextLink>
+            {me.permissions.includes("see_kavach") && <TextLink href="/kavach">Platform health</TextLink>}
+          </div>
+        </Panel>
       </div>
     </>
   );

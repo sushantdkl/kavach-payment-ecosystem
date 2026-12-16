@@ -23,7 +23,8 @@
 
 ## Of the payment platform
 
-1. No real money, identity checks, email or text messages. A forgotten password cannot be reset.
+1. No real money, identity checks, email or text messages. A forgotten password needs the recovery code
+   that was shown once at registration. Without it the account cannot be opened again.
 2. Registration tells whether an email already has an account. Hiding that needs email verification.
 3. Somebody who guesses passwords can lock an account for 15 minutes. Allowing endless guesses would be worse.
 4. The client address comes from a header that the website sets. A public installation needs a proxy in front that

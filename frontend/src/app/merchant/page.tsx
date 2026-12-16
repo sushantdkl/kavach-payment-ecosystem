@@ -23,21 +23,43 @@ export default async function ShopPage() {
   const recent = await load<Page<Payment>>("/v1/merchant/payments?limit=8");
   return (
     <>
-      <PageTitle note={shop.category} action={shop.status === "approved" && <ButtonLink href="/merchant/new">New payment</ButtonLink>}>
+      <PageTitle
+        note={shop.category}
+        action={
+          shop.status === "approved" && (
+            <>
+              <ButtonLink href="/merchant/qr" look="quiet">
+                Shop QR
+              </ButtonLink>
+              <ButtonLink href="/merchant/new">New payment</ButtonLink>
+            </>
+          )
+        }
+      >
         {shop.name}
       </PageTitle>
       <div className="grid gap-6">
-        {shop.status !== "approved" && <Notice tone={shop.status === "pending" ? "warn" : "bad"}>{explain[shop.status]}</Notice>}
+        {shop.status !== "approved" && (
+          <Notice tone={shop.status === "pending" ? "warn" : "bad"}>{explain[shop.status]}</Notice>
+        )}
         <Figures
           items={[
-            { label: "Balance", value: `Rs. ${rupees(shop.balance)}` },
+            { label: "Available balance", value: `Rs. ${rupees(shop.balance)}` },
             { label: "Sales today", value: `Rs. ${rupees(shop.sales_today)}` },
             { label: "Payments today", value: count(shop.payments_today) },
             { label: "Status", value: <StateTag state={shop.status} /> },
           ]}
         />
-        <Panel title="Recent payments" action={recent.items.length > 0 && <TextLink href="/merchant/payments">See all</TextLink>} flush>
-          {recent.items.length ? <PaymentsTable items={recent.items} /> : <Empty title="No payments yet">Create a payment link and show its QR code to a customer.</Empty>}
+        <Panel
+          title="Recent payments"
+          action={recent.items.length > 0 && <TextLink href="/merchant/payments">See all</TextLink>}
+          flush
+        >
+          {recent.items.length ? (
+            <PaymentsTable items={recent.items} />
+          ) : (
+            <Empty title="No payments yet">Create a payment link and show its QR code to a customer.</Empty>
+          )}
         </Panel>
       </div>
     </>

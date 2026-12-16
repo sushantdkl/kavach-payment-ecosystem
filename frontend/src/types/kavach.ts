@@ -37,6 +37,15 @@ export type Service = {
   windows: number;
   latest: {
     ended_at: string;
+    seconds: number;
+    arrivals: number;
+    completed: number;
+    refused: number;
+    failed: number;
+    cpu: number | null;
+    memory: number | null;
+    anomaly: number | null;
+    endpoints: Record<string, number>;
     load: number;
     ready: number;
     wanted: number;
@@ -56,6 +65,8 @@ export type Telemetry = {
     at: string;
     demand: number;
     rate: number;
+    completed: number;
+    refused: number;
     failed: number;
     average_ms: number | null;
     p50_ms: number | null;
@@ -128,4 +139,11 @@ export type Run = {
   reason: string | null;
   result: Record<string, RunResult> | null;
 };
-export type Happening = { id: number; at: string; actor: string; action: string; service: string | null; detail: Record<string, unknown> };
+export type Happening = {
+  id: number;
+  at: string;
+  actor: string;
+  action: string;
+  service: string | null;
+  detail: Record<string, unknown>;
+};

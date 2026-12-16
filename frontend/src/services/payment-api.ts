@@ -52,7 +52,7 @@ export async function request<T>(path: string, options: Options = {}): Promise<R
 }
 
 /** The address of the browser, so that limits count people and not this server. */
-async function address() {
+export async function address() {
   return (await headers()).get("x-forwarded-for")?.split(",").at(-1)?.trim();
 }
 
@@ -71,8 +71,8 @@ export async function load<T>(path: string): Promise<T> {
   throw new Error(result.problem.message);
 }
 
-export const register = async (body: { email: string; full_name: string; password: string }) =>
-  request<{ account_id: string }>("/v1/auth/register", { body, address: await address() });
+export const register = async (body: { email: string; full_name: string; password: string; pin: string }) =>
+  request<{ account_id: string; recovery_code: string }>("/v1/auth/register", { body, address: await address() });
 export const login = async (body: { email: string; password: string }) =>
   request<Tokens>("/v1/auth/login", {
     body,

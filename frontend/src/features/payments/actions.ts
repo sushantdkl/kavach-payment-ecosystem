@@ -1,23 +1,33 @@
 "use server";
 
+import { paymentKey } from "./review";
 import { redirect } from "next/navigation";
 import { call } from "@/services/payment-api";
 
 export type PayState = { message?: string };
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
-const REFERENCE = /pay_[A-Za-z0-9]{10,60}/;
 
-/** Takes a reference or a whole payment link. */
 export async function findPayment(_: PayState, form: FormData): Promise<PayState> {
-  const found = REFERENCE.exec(text(form, "reference"));
-  if (!found) return { message: "Enter a payment link or a reference that starts with pay_." };
-  redirect(`/pay/${found[0]}`);
+  const result = await call<{ kind: string; reference: string; pay_id: string; amount: number | null }>("/v1/codes", {
+    body: { text: text(form, "reference") },
+  });
+  if (!result.ok) return { message: result.problem.message };
+  const code = result.data;
+  if (code.kind === "payment") redirect("/pay/" + code.reference);
+  redirect("/customer/send?to=" + code.pay_id + (code.amount ? "&amount=" + code.amount : ""));
 }
 
 export async function pay(_: PayState, form: FormData): Promise<PayState> {
-  const path = `/v1/payments/${encodeURIComponent(text(form, "reference"))}/pay`;
-  const result = await call<{ transaction_id: string }>(path, { method: "POST", key: text(form, "key") });
+  const reference = text(form, "reference");
+  const amount = Number(text(form, "amount"));
+  const key = await paymentKey(text(form, "review"), reference, amount);
+  if (!key) return { message: "Reload this page to review the payment again." };
+  const path = `/v1/payments/${encodeURIComponent(reference)}/pay`;
+  const result = await call<{ transaction_id: string }>(path, {
+    body: { amount, pin: text(form, "pin") },
+    key,
+  });
   if (!result.ok) return { message: result.problem.message };
   redirect(`/customer/history/${result.data.transaction_id}?done=1`);
 }

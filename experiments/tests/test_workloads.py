@@ -63,7 +63,7 @@ def test_summary_counts_failed_windows():
 
 def test_the_client_can_only_reach_its_own_cluster():
     assert AUTH == "http://backend-auth:8000" and PAY == "http://backend-payments:8000"
-    people = People("x" * 24, 1, 2, 1)
+    people = People("x" * 24, "7295", 1, 2, 1)
     for mix in MIXES.values():
         assert all(hasattr(people, name) for name in mix)
     for targets in ATTACKS.values():

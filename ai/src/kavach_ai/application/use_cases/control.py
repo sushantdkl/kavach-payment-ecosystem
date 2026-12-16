@@ -316,6 +316,8 @@ class Controller:
         )
         inputs = {
             "shape": shape.shape,
+            "baseline": self.normal.mean if self.normal.seen >= baseline.SETTLED else None,
+            "horizon_seconds": self.model.horizon * features.STEP_SECONDS if self.model else None,
             "predicted": predicted,
             "p95_ms": window.latency.percentiles[95] if window.latency else None,
         }

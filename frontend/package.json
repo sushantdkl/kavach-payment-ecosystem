@@ -12,6 +12,8 @@
     "test:browser": "playwright test"
   },
   "dependencies": {
+    "@tabler/icons-react": "^3.59.0",
+    "jsqr": "^1.4.0",
     "next": "^16.5.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",

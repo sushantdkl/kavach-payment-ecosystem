@@ -41,7 +41,7 @@ def is_shop(pay_id: str) -> bool:
 def _read_amount(asked: list[str]) -> int | None:
     if not asked:
         return None
-    if not re.fullmatch(r"[0-9]{1,12}", asked[0]):
+    if len(asked) != 1 or not re.fullmatch(r"[0-9]{1,12}", asked[0]):
         raise invalid("bad_code", "The amount in this code is not valid.")
     return check_amount(int(asked[0]))
 
@@ -58,7 +58,7 @@ def read_code(text: str) -> Code:
     refused = invalid("not_our_code", "This is not a Kavach Pay code.")
     try:
         link = urlsplit(text)
-        asked = parse_qs(link.query).get("amount", [])
+        asked = parse_qs(link.query, keep_blank_values=True).get("amount", [])
     except ValueError:
         raise refused from None
     place, _, name = link.path.strip("/").partition("/")

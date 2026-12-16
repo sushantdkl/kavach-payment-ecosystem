@@ -117,7 +117,8 @@ async def test_setting_a_pin_needs_the_password(person):
 
 async def test_a_trusted_browser_signs_in_with_the_pin(api, person):
     asha = await person("asha")
-    device = (await asha.post("/v1/auth/devices")).json()["device_token"]
+    device = (await asha.post("/v1/auth/devices", {"password": PASSWORD})).json()["device_token"]
+    assert (await asha.post("/v1/auth/devices")).status_code == 422
     path, right = "/v1/auth/login-pin", {"device_token": device, "pin": PIN}
     reply = await api.post(path, json=right)
     assert reply.status_code == 200
@@ -132,7 +133,7 @@ async def test_a_trusted_browser_signs_in_with_the_pin(api, person):
 
 async def test_a_frozen_account_cannot_sign_in_with_the_pin(api, person, db):
     asha = await person("asha")
-    device = (await asha.post("/v1/auth/devices")).json()["device_token"]
+    device = (await asha.post("/v1/auth/devices", {"password": PASSWORD})).json()["device_token"]
     await db.execute("UPDATE auth.accounts SET status = 'frozen'")
     reply = await api.post("/v1/auth/login-pin", json={"device_token": device, "pin": PIN})
     assert reply.status_code == 401
@@ -158,7 +159,7 @@ async def test_an_unused_session_ends(api, signed_in, db):
 
 async def test_no_secret_is_stored_readable(api, person, db):
     asha, bikash = await person("asha", 100_00), await person("bikash")
-    device = (await asha.post("/v1/auth/devices")).json()["device_token"]
+    device = (await asha.post("/v1/auth/devices", {"password": PASSWORD})).json()["device_token"]
     code = (await asha.post("/v1/auth/recovery-code", {"password": PASSWORD})).json()
     await send(asha, bikash)
     stored = await db.fetchval(EVERYTHING)

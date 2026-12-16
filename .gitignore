@@ -31,3 +31,6 @@ data/sandbox-accounts.json
 
 # Local editor and assistant settings
 .claude/
+
+# Generated from diagrams.py
+docs/thesis/report/source/diagrams.html

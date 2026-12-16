@@ -68,8 +68,8 @@ async def new_recovery_code(body: Proof, who: Who, use: Use) -> dict:
 
 
 @router.post("/v1/auth/devices", status_code=201)
-async def trust_device(who: Who, use: Use) -> dict:
-    return {"device_token": await use.auth.trust_device(who)}
+async def trust_device(body: Proof, who: Who, use: Use) -> dict:
+    return {"device_token": await use.auth.trust_device(who, body.password.get_secret_value())}
 
 
 @router.post("/v1/auth/devices/forget", status_code=204)

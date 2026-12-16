@@ -10,8 +10,10 @@ export const metadata: Metadata = { title: "Add money" };
 export default async function AddPage() {
   const wallet = await load<Wallet>("/v1/wallet");
   return (
-    <div className="max-w-[440px]">
-      <PageTitle note="This is sandbox money from the platform itself. No bank or card is involved.">Add money</PageTitle>
+    <div className="form-sheet">
+      <PageTitle note="This is sandbox money from the platform itself. No bank or card is involved.">
+        Add money
+      </PageTitle>
       <AddForm hint={`You can add Rs. ${rupees(wallet.top_up_left_today)} more today.`} />
     </div>
   );

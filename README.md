@@ -6,6 +6,8 @@ Softwarica College with Coventry University.
 
 **No real money, cards, banks or customers are involved, and none may be connected.**
 
+See [how to sign in and use each portal](docs/design/user-flows.md) and the [verification report](docs/audit/functionality-verification.md).
+
 ## Folders
 
 | Folder | What it is | Made with |
@@ -45,6 +47,12 @@ python scripts/sandbox.py
 
 The website is then on <http://localhost:8080>. `sandbox.py` creates one customer, one shop and one administrator and
 writes their random passwords to `data/sandbox-accounts.json`, which git ignores.
+
+Open [Business](http://localhost:8080/merchant) with the merchant account or [Administration](http://localhost:8080/admin)
+and [Kavach AI](http://localhost:8080/kavach) with the administrator account. Use the matching entry's email and
+password on the shared sign-in page. Read the file privately with `Get-Content data/sandbox-accounts.json`.
+
+Under Personal → Account and security, set a four-digit MPIN before paying. There is no shared MPIN.
 
 ## Tests
 

@@ -28,6 +28,9 @@ async def test_only_the_website_may_call(api):
         reply = await api.get("/v1/services", headers={"Authorization": token})
         assert reply.status_code == 401
     assert (await api.get("/livez")).status_code == 200
+    path = "/v1/cluster-events"
+    assert (await api.get(path, headers={"Authorization": ""})).status_code == 401
+    assert (await api.get(path)).status_code == 503
 
 
 async def test_empty_reports_are_empty_not_invented(api):

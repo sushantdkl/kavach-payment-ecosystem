@@ -2,6 +2,7 @@
 token. The website checks the person's role first and passes their account id for the event log."""
 
 import hmac
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal, Protocol
 
@@ -52,7 +53,13 @@ Limit = Annotated[int, Query(ge=1, le=200)]
 ManyRuns = Annotated[int, Query(ge=1, le=1000)]
 
 
-def create_api(reports: Any, commands: Commands, token: str, invalid: type[Exception]) -> FastAPI:
+def create_api(
+    reports: Any,
+    commands: Commands,
+    token: str,
+    invalid: type[Exception],
+    cluster_events: Callable[[], Awaitable[list[dict]]] | None = None,
+) -> FastAPI:
     """`invalid` is what the database raises when limits contradict each other."""
     app = FastAPI(title="Kavach AI", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -108,6 +115,15 @@ def create_api(reports: Any, commands: Commands, token: str, invalid: type[Excep
     @app.get("/v1/runs", **guarded)
     async def runs(purpose: str | None = None, limit: ManyRuns = 100) -> list[dict]:
         return await reports.runs(purpose, limit)
+
+    @app.get("/v1/cluster-events", **guarded)
+    async def workload_events() -> list[dict]:
+        if cluster_events is None:
+            raise HTTPException(503, "Kubernetes events unavailable")
+        try:
+            return await cluster_events()
+        except (OSError, RuntimeError) as exc:
+            raise HTTPException(503, "Kubernetes events unavailable") from exc
 
     @app.get("/v1/events", **guarded)
     async def events(limit: Limit = 50) -> list[dict]:

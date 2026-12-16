@@ -10,6 +10,7 @@ sandbox on one computer. It is not a claim that the platform is ready for real m
 | Stolen password table | Argon2id, 19 MiB, 2 iterations | `test_password_is_stored_only_as_argon2id_at_the_owasp_setting` |
 | Weak passwords | **Weaker than recommended:** 6 characters instead of 15 ([ADR 0005](../adr/0005-authentication.md)); list of common passwords, limited attempts | `test_weak_passwords_are_refused_without_being_repeated` |
 | Guessing | Limits per account and address, shared by all pods | `test_limits.py` |
+| Guessing or stealing the MPIN | Keyed hash, 5 tries then pauses, 10 then blocked; approves one payment only ([ADR 0015](../adr/0015-payment-pin.md)) | `backend/tests`, files on pins |
 | Finding out who has an account at sign-in | Same answer and same work | `test_unknown_email_and_wrong_password_look_the_same` |
 | Stolen session | Renewal tokens used once, stored as a hash; reuse ends the session | `test_sessions.py` |
 | Forged token | Ed25519 with fixed algorithm, issuer, audience and expiry | `test_forged_tokens_are_refused` |
@@ -40,5 +41,5 @@ is known, a guesser can lock an account for 15 minutes, there is no encryption b
 
 ## Before anything public
 
-HTTPS, a proxy that overwrites the client address, email verification, password reset, a second factor for staff,
+HTTPS, a proxy that overwrites the client address, email verification, a second factor for staff,
 encrypted backups elsewhere, an independent test, and a licence from Nepal Rastra Bank. This project stops before that.

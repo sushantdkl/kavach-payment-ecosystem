@@ -2,6 +2,7 @@
 limit of the platform applies to them. Nothing here can contact another system."""
 
 import asyncio
+import hashlib
 import json
 import logging
 import random
@@ -9,6 +10,7 @@ import secrets
 import time
 import uuid
 from collections import deque
+from itertools import pairwise
 from pathlib import Path
 
 import aiohttp
@@ -43,14 +45,16 @@ class Person:
 class People:
     """`signers` only sign in and out. `payers` stay signed in and pay. `shops` own a merchant."""
 
-    def __init__(self, password: str, signers: int, payers: int, shops: int) -> None:
+    def __init__(self, password: str, pin: str, signers: int, payers: int, shops: int) -> None:
+        self.pin = pin
         self.signers = [Person(i, password) for i in range(signers)]
         self.payers = [Person(50_000 + i, password) for i in range(payers)]
         self.shops = [Person(90_000 + i, password) for i in range(shops)]
         # Approves the shops, as a member of staff would. `cluster.py sandbox` gives the role.
         self.staff = Person(99_999, password)
         self.sessions: deque[dict] = deque(maxlen=500)  # sessions of signers, for later requests
-        self.open: deque[str] = deque(maxlen=500)  # payment requests that nobody has paid yet
+        # Payment requests that nobody has paid yet, with their amounts.
+        self.open: deque[tuple[str, int]] = deque(maxlen=500)
 
     @property
     def everyone(self) -> list[Person]:
@@ -78,6 +82,11 @@ class People:
                 created.write_text("yes")  # noqa: ASYNC240
             for person in self.payers + self.shops:
                 await self.sign_in(http, person)
+            pins = created.with_name("pins")
+            if not pins.exists():
+                for person in self.payers:
+                    await self._set_pin(http, person)
+                pins.write_text("yes")
             for person in self.payers:
                 body = {"amount": 100_000 * RUPEE}
                 # Refused when today's limit is used already, which is fine.
@@ -86,6 +95,11 @@ class People:
                 body = {"name": f"Sandbox shop {person.number}", "category": "Groceries"}
                 await self._post(http, "/v1/merchant", person, body)
             await self._approve_shops(http)
+
+    async def _set_pin(self, http, person: Person) -> None:
+        body = {"password": person.password, "pin": self.pin}
+        async with http.put(f"{AUTH}/v1/auth/pin", json=body, headers=person.bearer) as reply:
+            reply.raise_for_status()
 
     async def _approve_shops(self, http) -> None:
         while True:
@@ -219,7 +233,7 @@ class People:
         if not self.open:
             return await self.ask(http, r)
         return await self._get(
-            http, "look", f"/v1/payments/{r.choice(self.open)}", r.choice(self.payers)
+            http, "look", f"/v1/payments/{r.choice(self.open)[0]}", r.choice(self.payers)
         )
 
     async def _get(self, http, name: str, path: str, person: Person) -> tuple[str, int]:
@@ -229,7 +243,8 @@ class People:
 
     async def transfer(self, http, r: random.Random) -> tuple[str, int]:
         sender, receiver = r.sample(self.payers, 2)
-        body = {"email": receiver.email, "amount": r.randint(1, 50) * RUPEE, "note": "Sandbox"}
+        amount = r.randint(1, 50) * RUPEE
+        body = {"to": receiver.email, "amount": amount, "note": "Sandbox", "pin": self.pin}
         status, _ = await self._post(http, "/v1/transfers", sender, body)
         return "transfer", status
 
@@ -237,14 +252,16 @@ class People:
         body = {"amount": r.randint(1, 50) * RUPEE, "description": "Sandbox order"}
         status, reply = await self._post(http, "/v1/merchant/payments", r.choice(self.shops), body)
         if status == 201:
-            self.open.append(reply["reference"])
+            self.open.append((reply["reference"], body["amount"]))
         return "ask", status
 
     async def pay(self, http, r: random.Random) -> tuple[str, int]:
         if not self.open:
             return await self.ask(http, r)
-        path = f"/v1/payments/{self.open.popleft()}/pay"
-        status, _ = await self._post(http, path, r.choice(self.payers))
+        reference, amount = self.open.popleft()
+        body = {"amount": amount, "pin": self.pin}
+        path = f"/v1/payments/{reference}/pay"
+        status, _ = await self._post(http, path, r.choice(self.payers), body)
         return "pay", status
 
     # Attack-like requests, sent only to our own cluster
@@ -287,9 +304,16 @@ ATTACKS = {
 }
 
 
-def load_password(folder: Path) -> str:
-    """One random password for all sandbox people, kept only on the cluster's disk."""
+def load_secrets(folder: Path) -> tuple[str, str]:
+    """Derive the automated test credential in memory from the sandbox secret."""
     file = folder / "people.json"
     if not file.exists():
         file.write_text(json.dumps({"password": secrets.token_urlsafe(PASSWORD_LENGTH)}))
-    return json.loads(file.read_text())["password"]
+    password = json.loads(file.read_text())["password"]
+    for counter in range(1000):
+        digest = hashlib.sha256(f"experiment-pin:{counter}:{password}".encode()).digest()
+        pin = f"{int.from_bytes(digest[:4]) % 10000:04d}"
+        steps = {(int(b) - int(a)) % 10 for a, b in pairwise(pin)}
+        if len(steps) > 1 and pin[:2] != pin[2:]:
+            return password, pin
+    raise RuntimeError("Cannot prepare sandbox PIN")

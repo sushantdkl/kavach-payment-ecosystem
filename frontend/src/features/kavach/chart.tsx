@@ -43,11 +43,14 @@ export function Chart({ title, unit, times, series, limit, shaded, whole }: Prop
   const moment = (i: number) => stamps[i] ?? 0;
   const [first, last] = [moment(0), stamps.at(-1) ?? 0];
   const most = Math.max(...series.flatMap((s) => s.values.map((v) => v ?? 0)), limit?.value ?? 0, 1e-9);
-  const tick = step(most, whole);
+  const tick = step(most === 1e-9 ? 1 : most, whole);
   const top = Math.ceil((most * 1.04) / tick) * tick;
   const x = (t: number) => PAD.left + ((t - first) / Math.max(last - first, 1)) * (width - PAD.left - PAD.right);
   const y = (v: number) => HEIGHT - PAD.bottom - (v / top) * (HEIGHT - PAD.top - PAD.bottom);
-  const steps = stamps.slice(1).map((t, i) => t - moment(i)).sort((a, b) => a - b);
+  const steps = stamps
+    .slice(1)
+    .map((t, i) => t - moment(i))
+    .sort((a, b) => a - b);
   const usual = steps[Math.floor(steps.length / 2)] ?? 0;
 
   // A line stops where nothing was measured. It never bridges a gap.
@@ -61,7 +64,11 @@ export function Chart({ title, unit, times, series, limit, shaded, whole }: Prop
       }
       if (i && moment(i) - moment(i - 1) > usual * 2.5) pen = false;
       const px = x(moment(i)).toFixed(1);
-      text += pen ? (s.stepped ? `H${px}V${y(v).toFixed(1)}` : `L${px},${y(v).toFixed(1)}`) : `M${px},${y(v).toFixed(1)}`;
+      text += pen
+        ? s.stepped
+          ? `H${px}V${y(v).toFixed(1)}`
+          : `L${px},${y(v).toFixed(1)}`
+        : `M${px},${y(v).toFixed(1)}`;
       pen = true;
     });
     return text;
@@ -112,7 +119,11 @@ export function Chart({ title, unit, times, series, limit, shaded, whole }: Prop
         )}
       </figcaption>
       <div ref={box} className="relative" style={{ height: HEIGHT }}>
-        {!measured && <p className="grid h-full place-items-center rounded-md bg-bg text-[13px] text-muted">Nothing measured in this time</p>}
+        {!measured && (
+          <p className="grid h-full place-items-center rounded-md bg-bg text-[13px] text-muted">
+            Nothing measured in this time
+          </p>
+        )}
         {width > 0 && measured && (
           <svg
             width={width}
@@ -123,6 +134,7 @@ export function Chart({ title, unit, times, series, limit, shaded, whole }: Prop
             className="touch-pan-y overflow-visible"
             onPointerMove={(e) => setAt(nearest(e.clientX - e.currentTarget.getBoundingClientRect().left))}
             onPointerLeave={() => setAt(null)}
+            onFocus={() => setAt(times.length - 1)}
             onBlur={() => setAt(null)}
             onKeyDown={(e) => {
               const move = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
@@ -132,7 +144,14 @@ export function Chart({ title, unit, times, series, limit, shaded, whole }: Prop
             }}
           >
             {areas.map(([from, to]) => (
-              <rect key={from} x={x(moment(from))} width={Math.max(x(moment(to)) - x(moment(from)), 1)} y={PAD.top} height={HEIGHT - PAD.top - PAD.bottom} fill="var(--color-warn-soft)" />
+              <rect
+                key={from}
+                x={x(moment(from))}
+                width={Math.max(x(moment(to)) - x(moment(from)), 1)}
+                y={PAD.top}
+                height={HEIGHT - PAD.top - PAD.bottom}
+                fill="var(--color-warn-soft)"
+              />
             ))}
             {Array.from({ length: Math.round(top / tick) + 1 }, (_, i) => i * tick).map((v) => (
               <g key={v}>
@@ -143,27 +162,66 @@ export function Chart({ title, unit, times, series, limit, shaded, whole }: Prop
               </g>
             ))}
             {Array.from({ length: labels }, (_, i) => first + ((last - first) * i) / (labels - 1)).map((t, i) => (
-              <text key={t} x={x(t)} y={HEIGHT - 6} textAnchor={i === 0 ? "start" : i === labels - 1 ? "end" : "middle"} className="fill-muted text-[12px] tabular-nums">
+              <text
+                key={t}
+                x={x(t)}
+                y={HEIGHT - 6}
+                textAnchor={i === 0 ? "start" : i === labels - 1 ? "end" : "middle"}
+                className="fill-muted text-[12px] tabular-nums"
+              >
                 {atSecond(new Date(t).toISOString())}
               </text>
             ))}
             {limit && (
               <g>
-                <line x1={PAD.left} x2={width - PAD.right} y1={y(limit.value)} y2={y(limit.value)} stroke="var(--color-muted)" strokeWidth="1.5" strokeDasharray="6 4" />
+                <line
+                  x1={PAD.left}
+                  x2={width - PAD.right}
+                  y1={y(limit.value)}
+                  y2={y(limit.value)}
+                  stroke="var(--color-muted)"
+                  strokeWidth="1.5"
+                  strokeDasharray="6 4"
+                />
                 <text x={width - PAD.right} y={y(limit.value) - 6} textAnchor="end" className="fill-muted text-[12px]">
                   {limit.name} {figure(limit.value)}
                 </text>
               </g>
             )}
             {series.map((s, i) => (
-              <path key={s.name} d={path(s)} fill="none" stroke={colours[i]} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+              <path
+                key={s.name}
+                d={path(s)}
+                fill="none"
+                stroke={colours[i]}
+                strokeDasharray={i ? "6 3" : undefined}
+                strokeWidth="2"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
             ))}
             {chosen !== null && (
               <g pointerEvents="none">
-                <line x1={x(moment(chosen))} x2={x(moment(chosen))} y1={PAD.top} y2={HEIGHT - PAD.bottom} stroke="var(--color-muted)" />
+                <line
+                  x1={x(moment(chosen))}
+                  x2={x(moment(chosen))}
+                  y1={PAD.top}
+                  y2={HEIGHT - PAD.bottom}
+                  stroke="var(--color-muted)"
+                />
                 {series.map((s, i) => {
                   const v = s.values[chosen];
-                  return v == null ? null : <circle key={s.name} cx={x(moment(chosen))} cy={y(v)} r="4.5" fill={colours[i]} stroke="var(--color-surface)" strokeWidth="2" />;
+                  return v == null ? null : (
+                    <circle
+                      key={s.name}
+                      cx={x(moment(chosen))}
+                      cy={y(v)}
+                      r="4.5"
+                      fill={colours[i]}
+                      stroke="var(--color-surface)"
+                      strokeWidth="2"
+                    />
+                  );
                 })}
               </g>
             )}
@@ -173,7 +231,7 @@ export function Chart({ title, unit, times, series, limit, shaded, whole }: Prop
           <div
             role="status"
             className="pointer-events-none absolute top-2 z-10 rounded-md border border-border bg-surface px-3 py-2 text-[13px] whitespace-nowrap shadow-[0_4px_16px_rgb(15_19_21/0.08)]"
-            style={x(moment(chosen)) > width / 2 ? { right: width - x(moment(chosen)) + 12 } : { left: x(moment(chosen)) + 12 }}
+            style={x(moment(chosen)) > width / 2 ? { left: 4 } : { right: 4 }}
           >
             <p className="text-muted tabular-nums">{atSecond(times[chosen] ?? "")}</p>
             {series.map((s, i) => (

@@ -9,8 +9,10 @@ export const metadata: Metadata = { title: "Open a shop" };
 export default async function OpenPage() {
   if ((await call("/v1/merchant")).ok) redirect("/merchant");
   return (
-    <div className="max-w-[440px]">
-      <PageTitle note="Take payments by link or QR code. A member of staff checks every new shop first.">Open a shop</PageTitle>
+    <div className="form-sheet">
+      <PageTitle note="Take payments by link or QR code. A member of staff checks every new shop first.">
+        Open a shop
+      </PageTitle>
       <OpenShopForm />
     </div>
   );

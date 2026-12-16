@@ -2,7 +2,10 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 
 const stamp = Date.now().toString(36);
 const password = `q7${Math.random().toString(36).slice(2, 6).padEnd(4, "w")}`; // the shortest allowed
-const person = (name: string) => ({ name: `${name} ${stamp}`, email: `${name.toLowerCase()}.${stamp}@sandbox.example` });
+const person = (name: string) => ({
+  name: `${name} ${stamp}`,
+  email: `${name.toLowerCase()}.${stamp}@sandbox.example`,
+});
 const [asha, bikram] = [person("Asha"), person("Bikram")];
 
 async function join(browser: Browser, who: { name: string; email: string }): Promise<Page> {
@@ -10,8 +13,14 @@ async function join(browser: Browser, who: { name: string; email: string }): Pro
   await page.goto("/create-account");
   await page.getByLabel("Full name").fill(who.name);
   await page.getByLabel("Email").fill(who.email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Show Password", exact: true }).click();
+  await expect(page.locator("input[name=password]")).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide Password", exact: true }).click();
+  await page.getByLabel("New MPIN", { exact: true }).fill("7295");
+  await page.getByLabel("Confirm MPIN", { exact: true }).fill("7295");
   await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByText("I saved my code").click();
   await expect(page).toHaveURL(/\/customer$/);
   return page;
 }
@@ -38,19 +47,33 @@ test("money is added and shown with a receipt", async () => {
   await expect(sender.getByText("Enter an amount in rupees")).toBeVisible();
   await sender.getByLabel("Amount in rupees").fill("1,000.50");
   await sender.getByRole("button", { name: "Add money" }).click();
-  await expect(sender.getByText("Done. The money has moved.")).toBeVisible();
+  await expect(sender.getByText("Transaction confirmed.")).toBeVisible();
   await expect(sender.getByText("Rs. 1,000.50").first()).toBeVisible();
 });
 
 test("the sender checks the name before money moves", async () => {
   await sender.goto("/customer/send");
-  await sender.getByLabel("Email of the person").fill(bikram.email);
+  await sender.getByLabel("Recipient email or payment ID").fill(bikram.email);
   await sender.getByLabel("Amount in rupees").fill("250.25");
   await sender.getByLabel("Note (optional)").fill("Lunch");
   await sender.getByRole("button", { name: "Continue" }).click();
   await expect(sender.getByText(bikram.name)).toBeVisible();
+  const reviewed = sender.locator("input[name=paisa]");
+  await reviewed.evaluate((input: HTMLInputElement) => {
+    input.value = "1";
+  });
+  await sender.locator("input[name=pin]").fill("7295");
   await sender.getByRole("button", { name: "Send Rs. 250.25" }).click();
-  await expect(sender.getByText("Done. The money has moved.")).toBeVisible();
+  await expect(sender.locator("main").getByRole("alert")).toContainText("Review the payment again");
+  await reviewed.evaluate((input: HTMLInputElement) => {
+    input.value = "25025";
+  });
+  await sender.locator("input[name=pin]").fill("7539");
+  await sender.getByRole("button", { name: "Send Rs. 250.25" }).click();
+  await expect(sender.locator("main").getByRole("alert")).toContainText("MPIN");
+  await sender.locator("input[name=pin]").fill("7295");
+  await sender.getByRole("button", { name: "Send Rs. 250.25" }).click();
+  await expect(sender.getByText("Transaction confirmed.")).toBeVisible();
 
   await sender.goto("/customer");
   await expect(sender.getByText("Rs. 750.25")).toBeVisible();
@@ -62,11 +85,11 @@ test("the sender checks the name before money moves", async () => {
 
 test("too much money is refused and nothing moves", async () => {
   await sender.goto("/customer/send");
-  await sender.getByLabel("Email of the person").fill(bikram.email);
+  await sender.getByLabel("Recipient email or payment ID").fill(bikram.email);
   await sender.getByLabel("Amount in rupees").fill("5000");
   await sender.getByRole("button", { name: "Continue" }).click();
-  await sender.getByRole("button", { name: "Send Rs. 5,000.00" }).click();
-  await expect(sender.getByRole("alert").first()).toContainText(/balance/i);
+  await expect(sender.locator("input[name=pin]")).toHaveCount(0);
+  await expect(sender.locator("main").getByRole("alert").first()).toContainText(/balance/i);
   await sender.goto("/customer");
   await expect(sender.getByText("Rs. 750.25")).toBeVisible();
 });
@@ -105,10 +128,10 @@ test("a wrong password is refused without saying which part is wrong", async ({ 
   await page.goto("/customer/send");
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fcustomer%2Fsend/);
   await page.getByLabel("Email").fill(asha.email);
-  await page.getByLabel("Password").fill("not the password at all");
+  await page.getByLabel("Password", { exact: true }).fill("not the password at all");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("The email or password is not right.")).toBeVisible();
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/customer\/send$/);
 });

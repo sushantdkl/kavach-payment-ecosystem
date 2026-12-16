@@ -1,16 +1,22 @@
 @import "tailwindcss";
 
-/* The same names and values as the Figma variables. */
 @theme {
-  --color-bg: #f6f7f8;
+  --color-lime: #d6f889;
+  --color-control: #778d89;
+  --color-secondary: #24476a;
+  --shadow-dialog: 0 16px 56px #102f2c24;
+  --spacing-rail: 212px;
+  --spacing-control: 3rem;
+  --spacing-icon: 1.25rem;
+  --color-bg: #f4f7f6;
   --color-surface: #ffffff;
-  --color-sunken: #edeff1;
-  --color-border: #e1e4e7;
-  --color-text: #0f1315;
-  --color-muted: #59626a;
-  --color-ink: #0f1315;
+  --color-sunken: #e3efea;
+  --color-border: #d8e2df;
+  --color-text: #102f2c;
+  --color-muted: #4c6360;
+  --color-ink: #102f2c;
   --color-onink: #ffffff;
-  --color-accent: #0a5a6e;
+  --color-accent: #00685c;
   --color-neg: #a6281f;
   --color-neg-soft: #faeae8;
   --color-pos: #1b6b45;
@@ -18,11 +24,11 @@
   --color-warn: #8a5a00;
   --color-warn-soft: #fbf1dc;
   /* Checked for colour blindness and contrast on white. */
-  --color-series-1: #0084a8;
-  --color-series-2: #d9731a;
+  --color-series-1: #00786c;
+  --color-series-2: #b45309;
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
   --font-sans: var(--font-instrument), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
@@ -38,7 +44,7 @@
   h1 {
     font-size: 30px;
     line-height: 36px;
-    font-weight: 500;
+    font-weight: 600;
     letter-spacing: -0.01em;
     text-wrap: balance;
   }
@@ -59,5 +65,73 @@
   }
   body {
     background: white;
+  }
+}
+
+@layer base {
+  body {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  svg.tabler-icon {
+    stroke-width: 1.75;
+    flex-shrink: 0;
+  }
+  input,
+  select {
+    min-width: 0;
+    font-size: 16px;
+  }
+  summary,
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  summary {
+    padding-block: 10px;
+  }
+  :focus-visible {
+    outline: 3px solid #09776e;
+    box-shadow: 0 0 0 2px white;
+  }
+  .bg-ink :focus-visible {
+    outline-color: white;
+  }
+  :target {
+    scroll-margin-top: 24px;
+  }
+}
+@layer components {
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+  .form-sheet {
+    max-width: 510px;
+    background: white;
+    padding: clamp(20px, 4vw, 36px);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border);
+    margin-inline: auto;
+  }
+  .ops {
+    --color-ink: #132d45;
+    --color-accent: #164f80;
+    --color-text: #162f44;
+    --color-sunken: #e2edf8;
+    --color-series-1: #16639f;
+  }
+  tbody tr:hover {
+    background: var(--color-bg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

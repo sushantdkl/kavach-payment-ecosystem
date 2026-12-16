@@ -1,3 +1,5 @@
+import { ClusterEvents } from "@/features/kavach/cluster-events";
+import { Live } from "@/features/kavach/live";
 import type { Metadata } from "next";
 import { Empty, Notice, PageTitle, Panel } from "@/components/ui/panel";
 import { Table } from "@/components/ui/table";
@@ -13,6 +15,10 @@ export default async function EventsPage() {
   return (
     <>
       <PageTitle note="Who or what changed Kavach itself: settings, models and trainings.">Changes</PageTitle>
+      <Live seconds={15} controls />
+      <div className="mb-6">
+        <ClusterEvents />
+      </div>
       {!found.ok ? (
         <Notice tone="warn">{found.message}</Notice>
       ) : (
@@ -24,7 +30,15 @@ export default async function EventsPage() {
               id={(e) => e.id}
               columns={[
                 { name: "When", cell: (e) => <span className="whitespace-nowrap">{onDayAtTime(e.at)}</span> },
-                { name: "Who", cell: (e) => (/^[0-9a-f-]{36}$/.test(e.actor) ? <span className="font-mono text-[12px]">{e.actor}</span> : words(e.actor)) },
+                {
+                  name: "Who",
+                  cell: (e) =>
+                    /^[0-9a-f-]{36}$/.test(e.actor) ? (
+                      <span className="font-mono text-[12px]">{e.actor}</span>
+                    ) : (
+                      words(e.actor)
+                    ),
+                },
                 { name: "What", cell: (e) => <span className="font-semibold">{words(e.action)}</span> },
                 { name: "Service", cell: (e) => (e.service ? nameOf(e.service) : "–") },
                 { name: "Details", cell: (e) => <span className="text-[13px] break-words">{details(e.detail)}</span> },

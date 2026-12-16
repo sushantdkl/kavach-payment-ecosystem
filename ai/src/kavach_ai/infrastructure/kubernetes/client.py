@@ -73,3 +73,40 @@ class KubernetesCluster:
         path = f"/apis/autoscaling/v2/namespaces/{self._namespace}/horizontalpodautoscalers"
         found = await self._call("GET", path)
         return {item["spec"]["scaleTargetRef"]["name"] for item in found["items"]}
+
+    async def events(self) -> list[dict]:
+        """Return only workload metadata. Event messages can include private details."""
+        path = f"/api/v1/namespaces/{self._namespace}/events"
+        rows = []
+        params = {"limit": "500"}
+        while True:
+            page = await self._call("GET", path, params=params)
+            for item in page["items"]:
+                target = item.get("involvedObject", {})
+                name = target.get("name", "")
+                if target.get("kind") not in {
+                    "Deployment",
+                    "ReplicaSet",
+                    "Pod",
+                    "HorizontalPodAutoscaler",
+                }:
+                    continue
+                if not name.startswith(("backend-auth", "backend-payments")):
+                    continue
+                at = (item.get("series") or {}).get("lastObservedTime") or item.get("lastTimestamp")
+                rows.append(
+                    {
+                        "id": item["metadata"]["uid"],
+                        "at": at or item.get("eventTime") or item["metadata"]["creationTimestamp"],
+                        "object": name,
+                        "kind": target["kind"],
+                        "reason": item.get("reason") or "Unknown",
+                        "type": item.get("type") or "Unknown",
+                        "count": (item.get("series") or {}).get("count") or item.get("count", 1),
+                    }
+                )
+            cursor = page["metadata"].get("continue")
+            if not cursor:
+                break
+            params["continue"] = cursor
+        return sorted(rows, key=lambda e: e["at"], reverse=True)[:100]

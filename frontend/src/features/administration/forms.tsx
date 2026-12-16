@@ -17,7 +17,9 @@ export function FreezeForm({ id, frozen }: { id: string; frozen: boolean }) {
       <Problem message={state.message} />
       <input type="hidden" name="id" value={id} />
       <p className="text-muted">
-        {frozen ? "This person cannot sign in or pay." : "Freezing signs the person out everywhere and blocks sign-in and payments."}
+        {frozen
+          ? "This person cannot sign in or pay."
+          : "Freezing signs the person out everywhere and blocks sign-in and payments."}
       </p>
       <div>
         <Button look={frozen ? "quiet" : "danger"} name="frozen" value={frozen ? "0" : "1"}>
@@ -44,14 +46,19 @@ export function RoleForm({ id, role }: { id: string; role: Role }) {
         ))}
       </Select>
       <div>
-        <Button look="quiet">Change role</Button>
+        <Button look="quiet" confirm="Change this account’s permissions?">
+          Change role
+        </Button>
       </div>
     </form>
   );
 }
 
 const steps: Record<MerchantStatus, [MerchantStatus, string][]> = {
-  pending: [["approved", "Approve"], ["declined", "Decline"]],
+  pending: [
+    ["approved", "Approve"],
+    ["declined", "Decline"],
+  ],
   approved: [["suspended", "Suspend"]],
   suspended: [["approved", "Approve again"]],
   declined: [["approved", "Approve"]],
@@ -63,11 +70,22 @@ export function MerchantForm({ id, status }: { id: string; status: MerchantStatu
     <form action={action} className="flex flex-wrap justify-end gap-2">
       <input type="hidden" name="id" value={id} />
       {steps[status].map(([next, label]) => (
-        <Button key={next} name="status" value={next} size="small" look={next === "approved" ? "quiet" : "danger"}>
+        <Button
+          confirm={label + " this shop?"}
+          key={next}
+          name="status"
+          value={next}
+          size="small"
+          look={next === "approved" ? "quiet" : "danger"}
+        >
           {label}
         </Button>
       ))}
-      {state.message && <p role="alert" className="w-full text-[13px] text-neg">{state.message}</p>}
+      {state.message && (
+        <p role="alert" className="w-full text-[13px] text-neg">
+          {state.message}
+        </p>
+      )}
     </form>
   );
 }

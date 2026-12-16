@@ -6,12 +6,19 @@ import { PasswordForm } from "@/features/auth/password-form";
 import { browser, onDay, onDayAtTime, words } from "@/lib/format";
 import { currentSession } from "@/lib/session";
 import { load } from "@/services/payment-api";
+import { cookies } from "next/headers";
+import { DEVICE } from "@/lib/cookies";
+import { SecurityForm } from "@/features/auth/security";
 import type { Device } from "@/types/payment";
 
 export const metadata: Metadata = { title: "Account and security" };
 
 export default async function SecurityPage() {
-  const [session, devices] = await Promise.all([currentSession(), load<Device[]>("/v1/auth/sessions")]);
+  const [session, devices, security] = await Promise.all([
+    currentSession(),
+    load<Device[]>("/v1/auth/sessions"),
+    load<{ pin: boolean; trusted_devices: number; recovery_code_at: string | null }>("/v1/auth/security"),
+  ]);
   return (
     <>
       <PageTitle
@@ -25,6 +32,28 @@ export default async function SecurityPage() {
       </PageTitle>
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <div className="grid gap-6">
+          <Panel title={security.pin ? "Change or reset MPIN" : "Set up MPIN"}>
+            <SecurityForm kind="pin" />
+          </Panel>
+          <Panel title="Quick sign-in">
+            <p className="mb-4 text-muted">
+              Trusted browsers · {security.trusted_devices}. Only enable this on a private device. Sign out everywhere
+              to remove all trusted browsers.
+            </p>
+            {security.pin ? (
+              <SecurityForm kind={(await cookies()).has(DEVICE) ? "forget" : "trust"} />
+            ) : (
+              "Set an MPIN first."
+            )}
+          </Panel>
+          <Panel title="Account recovery">
+            <p className="mb-4 text-muted">
+              {security.recovery_code_at
+                ? "Creating a new code invalidates the previous one."
+                : "Create a one-time code before you lose access."}
+            </p>
+            <SecurityForm kind="code" />
+          </Panel>
           <Panel title="Your details">
             <Details
               rows={[

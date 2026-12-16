@@ -2,9 +2,10 @@ import type { ReactNode } from "react";
 import { Shell } from "@/components/layouts/shell";
 
 const tabs: [string, string][] = [
-  ["/customer", "Home"],
+  ["/customer", "Wallet"],
   ["/customer/send", "Send"],
-  ["/customer/pay", "Pay a shop"],
+  ["/customer/receive", "Receive"],
+  ["/customer/pay", "Scan & pay"],
   ["/customer/add", "Add money"],
   ["/customer/history", "History"],
   ["/customer/security", "Account and security"],

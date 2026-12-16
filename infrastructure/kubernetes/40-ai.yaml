@@ -61,7 +61,7 @@ spec:
   template:
     metadata: { labels: { app: ai-api, database: allowed } }
     spec:
-      automountServiceAccountToken: false
+      serviceAccountName: ai-api
       securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
       containers:
         - name: ai-api
@@ -155,3 +155,19 @@ spec:
             readOnlyRootFilesystem: true
             capabilities: { drop: [ALL] }
       volumes: [{ name: tmp, emptyDir: { sizeLimit: 64Mi } }]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: ai-api }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: ai-events }
+rules:
+  - { apiGroups: [""], resources: [events], verbs: [list] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: ai-events }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: ai-events }
+subjects: [{ kind: ServiceAccount, name: ai-api }]

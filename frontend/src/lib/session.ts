@@ -11,7 +11,10 @@ export const currentSession = cache(async (): Promise<Session> => {
   const token = (await cookies()).get(ACCESS)?.value;
   if (!token) throw new Error("The sign-in service did not answer.");
   const result = await validate(token);
-  if (result.ok) return result.data;
+  if (result.ok) {
+    if (Array.isArray(result.data.permissions)) return result.data;
+    throw new Error("The website and the sign-in service have different versions. Restart both with npm run dev.");
+  }
   if (result.problem.status === 401) redirect("/sign-in?ended=1");
   throw new Error(result.problem.message);
 });

@@ -8,7 +8,7 @@ sandbox on one computer. It is not a claim that the platform is ready for real m
 | Risk | Control | Checked by |
 |---|---|---|
 | Stolen password table | Argon2id, 19 MiB, 2 iterations | `test_password_is_stored_only_as_argon2id_at_the_owasp_setting` |
-| Weak passwords | 15 characters, list of common passwords | `test_weak_passwords_are_refused_without_being_repeated` |
+| Weak passwords | **Weaker than recommended:** 6 characters instead of 15 ([ADR 0005](../adr/0005-authentication.md)); list of common passwords, limited attempts | `test_weak_passwords_are_refused_without_being_repeated` |
 | Guessing | Limits per account and address, shared by all pods | `test_limits.py` |
 | Finding out who has an account at sign-in | Same answer and same work | `test_unknown_email_and_wrong_password_look_the_same` |
 | Stolen session | Renewal tokens used once, stored as a hash; reuse ends the session | `test_sessions.py` |

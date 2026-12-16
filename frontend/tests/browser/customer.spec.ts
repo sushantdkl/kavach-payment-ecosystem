@@ -1,7 +1,7 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
 const stamp = Date.now().toString(36);
-const password = `a long phrase for ${stamp}`;
+const password = `q7${Math.random().toString(36).slice(2, 6).padEnd(4, "w")}`; // the shortest allowed
 const person = (name: string) => ({ name: `${name} ${stamp}`, email: `${name.toLowerCase()}.${stamp}@sandbox.example` });
 const [asha, bikram] = [person("Asha"), person("Bikram")];
 

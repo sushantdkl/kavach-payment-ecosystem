@@ -59,3 +59,11 @@
 - **The ledger check would have stopped working.** It took 7 s with 175,000 entries and requests end after 10 s. A browser
   test found it. This one request may now take two minutes. All entries agreed.
 - All 13 browser tests pass against the cluster, and the new parts of the dashboard were looked at.
+
+### 2026-12-16
+
+- The website crashed for the owner. An old API from before the restructuring still held port 8000 and sent no
+  permissions. It was stopped, and the website now names the problem when the versions differ.
+- Passwords need 6 characters instead of 15, at the owner's request. The cost of that is in
+  [ADR 0005](adr/0005-authentication.md).
+- The laptop ran on battery from 22:05, at 88% of its base speed. The collection was paused until it had power again.

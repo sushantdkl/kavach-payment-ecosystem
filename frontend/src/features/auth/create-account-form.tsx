@@ -46,7 +46,7 @@ export function CreateAccountForm({ next }: { next: string }) {
         />
         {!error("password") && (
           <p className="text-[13px] text-muted">
-            Use 15 characters or more. A short phrase works well.
+            Use 6 letters or numbers, or more.
           </p>
         )}
       </div>

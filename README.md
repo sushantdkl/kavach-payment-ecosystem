@@ -29,6 +29,7 @@ npm run dev
 
 `setup` installs everything, starts PostgreSQL in Docker if you have no `backend/.env` yet, and creates the tables.
 `dev` starts three programs: the API (port 8000), the webhook worker and the website on <http://localhost:3000>.
+Run it in this folder: inside `frontend` the same command starts only the website, without its API.
 Kavach is not needed for this. The platform works without it.
 
 A window for looking into the database is optional: `docker compose --profile tools up -d pgadmin`.

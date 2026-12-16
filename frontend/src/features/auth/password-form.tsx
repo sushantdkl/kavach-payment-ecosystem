@@ -14,7 +14,7 @@ export function PasswordForm() {
     <form action={action} className="grid gap-5">
       {state.message && !named && <Notice tone={state.done ? "good" : "bad"}>{state.message}</Notice>}
       <Field label="Current password" name="current" type="password" autoComplete="current-password" required error={error("current")} />
-      <Field label="New password" name="new" type="password" autoComplete="new-password" required error={error("new")} hint="Use 15 characters or more. A short phrase works well." />
+      <Field label="New password" name="new" type="password" autoComplete="new-password" required error={error("new")} hint="Use 6 letters or numbers, or more." />
       <div>
         <Button>Change password</Button>
       </div>

@@ -85,6 +85,7 @@ export function Chart({ title, unit, times, series, limit, shaded, whole }: Prop
   };
   const chosen = at === null ? null : Math.min(at, times.length - 1);
   const labels = width > 520 ? 5 : 3;
+  const measured = times.length > 1 && series.some((s) => s.values.some((v) => v !== null));
 
   return (
     <figure className="min-w-0" aria-labelledby={id}>
@@ -111,7 +112,8 @@ export function Chart({ title, unit, times, series, limit, shaded, whole }: Prop
         )}
       </figcaption>
       <div ref={box} className="relative" style={{ height: HEIGHT }}>
-        {width > 0 && times.length > 1 && (
+        {!measured && <p className="grid h-full place-items-center rounded-md bg-bg text-[13px] text-muted">Nothing measured in this time</p>}
+        {width > 0 && measured && (
           <svg
             width={width}
             height={HEIGHT}

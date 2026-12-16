@@ -30,7 +30,7 @@ async def test_password_is_stored_only_as_argon2id_at_the_owasp_setting(api, db)
 
 @pytest.mark.parametrize(
     "password",
-    ["tiny secret", "fourteen chars", "passwordpassword", "PasswordPassword", "a" * 20, "x" * 129],
+    ["k7m2x", "123456", "Password", "PasswordPassword", "a" * 20, "x" * 129],
 )
 async def test_weak_passwords_are_refused_without_being_repeated(api, db, password):
     reply = await register(api, password=password)
@@ -38,6 +38,11 @@ async def test_weak_passwords_are_refused_without_being_repeated(api, db, passwo
     assert reply.json()["error"]["field"] == "password"
     assert password not in reply.text
     assert await db.fetchval("SELECT count(*) FROM auth.accounts") == 0
+
+
+@pytest.mark.parametrize("password", ["kmtrwz", "482915", "k7m2x9"])
+async def test_six_letters_or_numbers_are_enough(api, password):
+    assert (await register(api, password=password)).status_code == 201
 
 
 async def test_email_address_cannot_be_the_password(api):

@@ -31,7 +31,7 @@ passwords. Metric labels use route templates, never account IDs.
 | Risk | Control | Source |
 |---|---|---|
 | Stolen password table | Argon2id, at least 19 MiB, 2 iterations, 1 lane | OWASP; RFC 9106 |
-| Weak passwords | 15-character minimum for single-factor login, common-password blocklist, no composition rules | NIST SP 800-63B-4 |
+| Weak passwords | Recommended: 15-character minimum for single-factor login, common-password blocklist, no composition rules. Built: 6, see ADR 0005 | NIST SP 800-63B-4 |
 | Account discovery | Same message and the same hashing work for unknown accounts | OWASP |
 | Stolen access token | 10-minute life; sessions can be revoked | RFC 8725 |
 | Stolen refresh token | Stored only as a hash, rotated on use; reuse revokes the whole session | Common practice |

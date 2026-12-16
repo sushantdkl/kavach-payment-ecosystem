@@ -8,7 +8,7 @@ from enum import StrEnum
 
 from .errors import forbidden, invalid
 
-MIN_PASSWORD = 15  # NIST SP 800-63B-4, single-factor
+MIN_PASSWORD = 6  # chosen for the sandbox; NIST SP 800-63B-4 asks for 15, see ADR 0005
 MAX_PASSWORD = 128
 
 
@@ -88,11 +88,11 @@ def check_new_password(password: str, email: str, common: frozenset[str]) -> Non
     lowered = password.casefold()
     problem = None
     if len(password) < MIN_PASSWORD:
-        problem = f"Use {MIN_PASSWORD} characters or more. A short phrase works well."
+        problem = f"Use {MIN_PASSWORD} letters or numbers, or more."
     elif len(password) > MAX_PASSWORD:
         problem = f"Use {MAX_PASSWORD} characters or fewer."
-    elif lowered in common or len(set(lowered)) < 5:
-        problem = "This password is too easy to guess. Try a phrase only you would think of."
+    elif lowered in common or len(set(lowered)) < 3:
+        problem = "This password is too easy to guess. Try another one."
     elif lowered in {email.casefold(), email.casefold().split("@")[0]}:
         problem = "Your password cannot be your email address."
     if problem:

@@ -10,6 +10,11 @@
 - Logout revokes the session at once. `/v1/auth/validate` checks the session in the database; offline
   verification accepts an access token until it expires.
 
+**Password length (added 2026-12-16).** At least 6 characters, at the request of the project owner, so that the sandbox
+is easy to use. NIST SP 800-63B-4 asks for 15 when a password is the only factor, and the first version required that.
+Limits on sign-in attempts, the list of common passwords and Argon2id remain, but six characters are weak against
+somebody who has stolen the table. A service with real money must go back to 15 or add a second factor.
+
 **Why not RFC 9106's 64 MiB setting?** Pods have 160 MiB. Two concurrent logins at 64 MiB would be most of
 it. The lower setting is still OWASP-recommended, and it is identical for every scaling strategy.
 

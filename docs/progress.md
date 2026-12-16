@@ -5,7 +5,7 @@
 | Research, architecture, decisions | Done. Supervisor's review and the ethics answer are open |
 | Payment platform, website, ledger | Done and tested |
 | Kavach: measuring, forecasting, deciding, scaling, training | Built and tested; waits for recorded data |
-| Docker, Kubernetes, Prometheus, Grafana | Running |
+| Docker, Kubernetes, Prometheus | Running |
 | Endpoint costs | Measured |
 | Capacity, pod start, agreement with Prometheus | Measured |
 | Training data | Being collected |

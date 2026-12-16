@@ -96,7 +96,9 @@ def test_refunds_never_exceed_the_payment():
 
 
 def test_merchant_decisions():
-    shop = Merchant(uuid.uuid4(), uuid.uuid4(), "Shop", "Food", MerchantStatus.PENDING)
+    shop = Merchant(
+        uuid.uuid4(), uuid.uuid4(), "Shop", "Food", MerchantStatus.PENDING, "KM0123456789"
+    )
     shop.check_change(MerchantStatus.APPROVED)
     with pytest.raises(Refused):
         shop.check_change(MerchantStatus.SUSPENDED)

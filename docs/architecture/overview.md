@@ -23,7 +23,6 @@ flowchart LR
   C -- "number of pods" --> KU["Kubernetes"]
   KU --> A & M
   C & T & R --> D2[("kavach_ai_db")]
-  PR["Prometheus"] --> G["Grafana"]
   PR -. "scrapes" .-> P
   C -. "memory, throttling" .-> PR
 ```
@@ -36,7 +35,7 @@ flowchart LR
 | `backend` | Payment platform in Python with FastAPI. One program, started in three roles | 1 to 8 pods per service |
 | `ai` | Kavach in Python: controller, trainer, API | 1 pod each |
 | `experiments` | Scripted customers and the recorded studies | a job, only when started |
-| `infrastructure` | Kubernetes, Prometheus and Grafana files | – |
+| `infrastructure` | Kubernetes, Prometheus files | – |
 
 Why one program in two services: money must be booked in one transaction, so the code stays together, but
 sign-ins and payments cost very different processor time and scale apart ([ADR 0002](../adr/0002-modular-monolith.md)).

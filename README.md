@@ -14,7 +14,7 @@ Softwarica College with Coventry University.
 | [backend](backend) | Payment platform | Python, FastAPI, PostgreSQL |
 | [ai](ai) | Kavach: measuring, forecasting, scaling, training | Python, scikit-learn, XGBoost |
 | [experiments](experiments) | Scripted customers, recorded studies, statistics | Python, aiohttp |
-| [infrastructure](infrastructure) | Kubernetes, Prometheus, Grafana | YAML |
+| [infrastructure](infrastructure) | Kubernetes, Prometheus | YAML |
 | [scripts](scripts) | Setup, cluster, accounts, campaigns | Python, Node |
 | [docs](docs) | Research, decisions, algorithms, protocol, viva guide | Markdown |
 

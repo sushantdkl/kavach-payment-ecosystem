@@ -56,7 +56,7 @@ async def test_real_requests_are_observed_without_personal_data(api, person, ask
     asha = await person("asha", 500_00)
     reference, last = await ask(), None
     last = meter.since(0)["last"]
-    await asha.post(f"/v1/payments/{reference}/pay")
+    await asha.pay(reference)
     await asha.get("/v1/nothing/here")
     found = rows(meter.since(last))
     assert [(r["endpoint"], r["status"]) for r in found] == [

@@ -84,7 +84,8 @@ class PostgresQueries:
 
     async def wallet(self, account_id: uuid.UUID) -> Row:
         row = await self._one(
-            """SELECT a.balance, (SELECT coalesce(sum(e.amount), 0)::bigint FROM pay.entries e
+            """SELECT a.balance, (SELECT pay_id FROM auth.accounts WHERE id = $1) AS pay_id,
+                 (SELECT coalesce(sum(e.amount), 0)::bigint FROM pay.entries e
                  JOIN pay.transactions t ON t.id = e.transaction_id
                  WHERE e.account_id = a.id AND t.kind = 'top_up'
                    AND e.created_at >= date_trunc('day', now())) AS topped_up_today
@@ -95,11 +96,17 @@ class PostgresQueries:
         return row
 
     async def transactions(
-        self, account_id: uuid.UUID, before: int | None, limit: int, kind: str | None
+        self,
+        account_id: uuid.UUID,
+        before: int | None,
+        limit: int,
+        kind: str | None,
+        incoming: bool = False,
     ) -> list[Row]:
         sql = f"""{MOVEMENT} AND ($2::bigint IS NULL OR e.id < $2)
-                  AND ($4::text IS NULL OR t.kind = $4) ORDER BY e.id DESC LIMIT $3"""
-        return await self._all(sql, account_id, before, limit, kind)
+                  AND ($4::text IS NULL OR t.kind = $4) AND (NOT $5 OR e.amount > 0)
+                  ORDER BY e.id DESC LIMIT $3"""
+        return await self._all(sql, account_id, before, limit, kind, incoming)
 
     async def transaction(self, account_id: uuid.UUID, transaction_id: uuid.UUID) -> Row | None:
         return await self._one(f"{MOVEMENT} AND t.id = $2", account_id, transaction_id)
@@ -115,7 +122,7 @@ class PostgresQueries:
 
     async def merchant(self, merchant_id: uuid.UUID) -> Row:
         row = await self._one(
-            """SELECT m.id, m.name, m.category, m.status, m.created_at, a.balance,
+            """SELECT m.id, m.name, m.category, m.status, m.created_at, m.pay_id, a.balance,
                  (SELECT coalesce(sum(amount), 0)::bigint FROM pay.payments
                    WHERE merchant_id = m.id AND completed_at >= current_date) AS sales_today,
                  (SELECT count(*) FROM pay.payments

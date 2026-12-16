@@ -139,5 +139,10 @@ async def test_clean_up_removes_only_what_is_finished(api, signed_in, db):
            WHERE id = (SELECT id FROM auth.sessions LIMIT 1)"""
     )
     removed = await clean_up(api.app.state.database)
-    assert removed == {"rate_limits": 3, "sessions": 1, "idempotency_keys": 0}
+    assert removed == {
+        "rate_limits": 3,
+        "sessions": 1,
+        "trusted_devices": 0,
+        "idempotency_keys": 0,
+    }
     assert await db.fetchval("SELECT count(*) FROM auth.refresh_tokens") == 1

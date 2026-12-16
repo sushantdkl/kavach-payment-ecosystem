@@ -5,9 +5,11 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any
 
+from fastapi import Path
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, SecretStr, StrictInt
 
 from ..domain.accounts import Role
+from ..domain.codes import PAY_ID
 from ..domain.merchants import MerchantStatus
 from ..domain.money import MAX_AMOUNT
 
@@ -33,6 +35,9 @@ def _not_empty(value: str) -> str:
 
 Email = Annotated[EmailStr, AfterValidator(_clean_email)]
 Password = Annotated[SecretStr, Field(max_length=1024)]
+Pin = Annotated[SecretStr, Field(min_length=4, max_length=4)]
+DeviceToken = Annotated[SecretStr, Field(min_length=20, max_length=200)]
+PayId = Annotated[str, Path(pattern=f"^{PAY_ID.pattern}$")]
 Amount = Annotated[StrictInt, Field(le=MAX_AMOUNT)]
 Note = Annotated[str, Field(max_length=140), AfterValidator(_clean_text)]
 
@@ -48,6 +53,7 @@ class Registration(Body):
     email: Email
     full_name: Text = Field(max_length=100)
     password: Password
+    pin: Pin | None = None
 
 
 class Login(Body):
@@ -64,14 +70,53 @@ class PasswordChange(Body):
     new: Password
 
 
+class NewPin(Body):
+    password: Password
+    pin: Pin
+
+
+class Proof(Body):
+    password: Password
+
+
+class Device(Body):
+    device_token: DeviceToken
+
+
+class PinLogin(Device):
+    pin: Pin
+
+
+class Recovery(Body):
+    email: Email
+    code: SecretStr = Field(max_length=60)
+    password: Password
+
+
 class TopUp(Body):
     amount: Amount
 
 
 class Transfer(Body):
-    email: Email
+    to: Text = Field(max_length=254)  # an email address, or a number such as KP0123456789
     amount: Amount
     note: Note = ""
+    pin: Pin
+
+
+class CodeText(Body):
+    text: str = Field(min_length=1, max_length=1000)
+
+
+class ShopPayment(Body):
+    amount: Amount
+    note: Note = ""
+    pin: Pin
+
+
+class Payment(Body):
+    amount: Amount
+    pin: Pin
 
 
 class NewMerchant(Body):
@@ -115,6 +160,10 @@ class AccountOut(BaseModel):
     account_id: uuid.UUID
     email: str
     full_name: str
+
+
+class RegisteredOut(AccountOut):
+    recovery_code: str  # shown once; only its hash is stored
 
 
 class TokensOut(BaseModel):

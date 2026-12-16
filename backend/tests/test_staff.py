@@ -11,7 +11,7 @@ import pytest
 from kavach_pay.bootstrap.container import make_secrets
 from kavach_pay.infrastructure.messaging.webhooks import Dispatcher, Targets
 
-from .conftest import PASSWORD, login
+from .conftest import PASSWORD, PIN, login
 
 READS = "overview report customers merchants payments audit reconciliations".split()
 
@@ -64,8 +64,8 @@ async def test_freezing_works_at_once_and_is_recorded(api, person, db):
     await operator.send("PUT", path, {"frozen": True})
     assert (await asha.get("/v1/wallet")).status_code == 401
     assert (await login(api, email=asha.email)).status_code == 403
-    sent = await operator.post("/v1/transfers", {"email": asha.email, "amount": 5})
-    assert sent.status_code == 404  # a frozen person cannot receive
+    sent = await operator.post("/v1/transfers", {"pin": PIN, "to": asha.email, "amount": 5})
+    assert sent.status_code == 422  # a frozen person cannot receive
     await operator.send("PUT", path, {"frozen": False})
     assert (await login(api, email=asha.email)).status_code == 200
     log = (await operator.get("/v1/admin/audit")).json()["items"]
@@ -96,7 +96,7 @@ async def test_one_shop_per_person(person):
 async def test_reconciliation_agrees_and_then_finds_tampering(person, shop, ask, db):
     finance, asha = await person("fin", role="finance"), await person("asha", 500_00)
     reference = await ask(100_00)
-    await asha.post(f"/v1/payments/{reference}/pay")
+    await asha.pay(reference, 100_00)
     await shop.post(f"/v1/merchant/payments/{reference}/refunds", {"amount": 30_00})
     result = (await finance.post("/v1/admin/reconciliations")).json()
     assert result["findings"] == [] and result["checked"]["transactions"] == 3
@@ -188,7 +188,7 @@ async def test_webhook_is_signed_retried_and_delivered(api, person, shop, ask, d
     async with Receiver() as receiver, httpx.AsyncClient(timeout=5) as client:
         hook = (await shop.post("/v1/merchant/webhooks", {"url": receiver.url})).json()
         reference = await ask(5_00)
-        await asha.post(f"/v1/payments/{reference}/pay")
+        await asha.pay(reference, 5_00)
         receiver.status = 500
         assert await sender.send_waiting(client) == 1
         assert await sender.send_waiting(client) == 0  # waits before trying again
@@ -211,7 +211,7 @@ async def test_failed_payment_announces_nothing(person, shop, ask, db):
     made = await shop.post("/v1/merchant/webhooks", {"url": "https://shop.example/hook"})
     assert made.status_code == 201
     poor = await person("poor")
-    assert (await poor.post(f"/v1/payments/{await ask()}/pay")).status_code == 409
+    assert (await poor.pay(await ask())).status_code == 409
     assert await db.fetchval("SELECT count(*) FROM pay.webhook_deliveries") == 0
 
 

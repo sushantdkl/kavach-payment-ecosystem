@@ -6,6 +6,8 @@ import uuid
 import asyncpg
 import pytest
 
+from .conftest import PIN
+
 pytestmark = pytest.mark.usefixtures("books_agree")
 
 
@@ -15,7 +17,7 @@ def codes(replies) -> list[int]:
 
 async def test_top_up_transfer_and_history(person):
     asha, bikash = await person("asha", 1000_00), await person("bikash")
-    body = {"email": bikash.email, "amount": 250_50, "note": "Lunch"}
+    body = {"pin": PIN, "to": bikash.email, "amount": 250_50, "note": "Lunch"}
     reply = (await asha.post("/v1/transfers", body)).json()
     assert reply["balance"] == 749_50 and reply["to"] == "Bikash"
     assert await bikash.balance() == 250_50
@@ -51,7 +53,7 @@ async def test_history_pages_have_no_gaps_or_repeats(person):
 
 async def test_simultaneous_transfers_cannot_overspend(person):
     asha, bikash = await person("asha", 100_00), await person("bikash")
-    body = {"email": bikash.email, "amount": 30_00}
+    body = {"pin": PIN, "to": bikash.email, "amount": 30_00}
     replies = await asyncio.gather(*(asha.post("/v1/transfers", body) for _ in range(10)))
     assert codes(replies) == [201] * 3 + [409] * 7
     assert (await asha.balance(), await bikash.balance()) == (10_00, 90_00)
@@ -61,15 +63,15 @@ async def test_opposite_transfers_do_not_deadlock(person):
     asha, bikash = await person("asha", 500_00), await person("bikash", 500_00)
     jobs = []
     for _ in range(10):
-        jobs.append(asha.post("/v1/transfers", {"email": bikash.email, "amount": 1_00}))
-        jobs.append(bikash.post("/v1/transfers", {"email": asha.email, "amount": 1_00}))
+        jobs.append(asha.post("/v1/transfers", {"pin": PIN, "to": bikash.email, "amount": 1_00}))
+        jobs.append(bikash.post("/v1/transfers", {"pin": PIN, "to": asha.email, "amount": 1_00}))
     assert codes(await asyncio.gather(*jobs)) == [201] * 20
     assert await asha.balance() == await bikash.balance() == 500_00
 
 
 async def test_the_same_key_pays_once_even_when_sent_together(person):
     asha, bikash = await person("asha", 100_00), await person("bikash")
-    body, key = {"email": bikash.email, "amount": 40_00}, uuid.uuid4().hex
+    body, key = {"pin": PIN, "to": bikash.email, "amount": 40_00}, uuid.uuid4().hex
     replies = await asyncio.gather(*(asha.post("/v1/transfers", body, key) for _ in range(6)))
     assert codes(replies) == [201] * 6
     assert len({r.json()["transaction_id"] for r in replies}) == 1
@@ -85,7 +87,7 @@ async def test_a_key_cannot_be_reused_for_something_else(person):
 
 async def test_a_refused_request_can_be_retried_with_the_same_key(person):
     asha, bikash = await person("asha"), await person("bikash")
-    body, key = {"email": bikash.email, "amount": 10}, uuid.uuid4().hex
+    body, key = {"pin": PIN, "to": bikash.email, "amount": 10}, uuid.uuid4().hex
     assert (await asha.post("/v1/transfers", body, key)).status_code == 409
     await asha.post("/v1/wallet/top-ups", {"amount": 10})
     assert (await asha.post("/v1/transfers", body, key)).status_code == 201
@@ -110,7 +112,7 @@ async def test_daily_top_up_limit_holds_when_requests_arrive_together(person):
 @pytest.mark.parametrize("amount", [0, -5, 1.5, "100", True, None, 10**30])
 async def test_bad_amounts_are_refused(person, amount):
     asha, bikash = await person("asha", 100), await person("bikash")
-    body = {"email": bikash.email, "amount": amount}
+    body = {"pin": PIN, "to": bikash.email, "amount": amount}
     assert (await asha.post("/v1/transfers", body)).status_code == 422
     assert await asha.balance() == 100
 
@@ -125,10 +127,10 @@ async def test_money_moves_need_a_key_and_a_session(api, person):
 
 async def test_recipients(person):
     asha, bikash = await person("asha"), await person("bikash")
-    found = await asha.get("/v1/recipients", params={"email": bikash.email})
-    assert found.json() == {"email": bikash.email, "full_name": "Bikash"}
+    found = await asha.get("/v1/recipients", params={"to": bikash.email})
+    assert found.json()["name"] == "Bikash" and bikash.email not in found.text
     for email in (asha.email, "nobody@example.com"):
-        assert (await asha.get("/v1/recipients", params={"email": email})).status_code == 422
+        assert (await asha.get("/v1/recipients", params={"to": email})).status_code == 422
 
 
 # Payments
@@ -139,7 +141,7 @@ async def test_payment_from_request_to_receipt(person, shop, ask):
     seen = (await asha.get(f"/v1/payments/{reference}")).json()
     assert (seen["merchant"], seen["amount"]) == ("Maya Tea House", 250_00)
     assert seen["state"] == "created"
-    paid = await asha.post(f"/v1/payments/{reference}/pay")
+    paid = await asha.pay(reference)
     assert paid.status_code == 201 and paid.json()["balance"] == 750_00
     profile = (await shop.get("/v1/merchant")).json()
     assert (profile["balance"], profile["payments_today"]) == (250_00, 1)
@@ -151,8 +153,8 @@ async def test_payment_from_request_to_receipt(person, shop, ask):
 
 async def test_two_people_cannot_both_pay(person, ask):
     asha, bikash = await person("asha", 500_00), await person("bikash", 500_00)
-    path = f"/v1/payments/{await ask(100_00)}/pay"
-    replies = await asyncio.gather(*(p.post(path) for p in (asha, bikash) * 4))
+    reference = await ask(100_00)
+    replies = await asyncio.gather(*(p.pay(reference, 100_00) for p in (asha, bikash) * 4))
     assert codes(replies) == [201] + [409] * 7
     assert sorted([await asha.balance(), await bikash.balance()]) == [400_00, 500_00]
 
@@ -163,7 +165,7 @@ async def test_expired_and_cancelled_payments_cannot_be_paid(person, shop, ask, 
     await db.execute("UPDATE pay.payments SET expires_at = now() WHERE reference = $1", old)
     assert (await shop.post(f"/v1/merchant/payments/{cancelled}/cancel")).status_code == 204
     for reference, code in ((old, "payment_expired"), (cancelled, "payment_cancelled")):
-        reply = await asha.post(f"/v1/payments/{reference}/pay")
+        reply = await asha.pay(reference)
         assert reply.status_code == 409 and reply.json()["error"]["code"] == code
     listed = await shop.get("/v1/merchant/payments", params={"state": "expired"})
     assert [p["reference"] for p in listed.json()["items"]] == [old]
@@ -174,7 +176,7 @@ async def test_paying_and_cancelling_together_has_one_winner(person, shop, ask):
     for _ in range(5):
         reference = await ask(1_00)
         paid, cancelled = await asyncio.gather(
-            asha.post(f"/v1/payments/{reference}/pay"),
+            asha.pay(reference, 1_00),
             shop.post(f"/v1/merchant/payments/{reference}/cancel"),
         )
         assert (paid.status_code, cancelled.status_code) in {(201, 409), (409, 204)}
@@ -182,13 +184,13 @@ async def test_paying_and_cancelling_together_has_one_winner(person, shop, ask):
 
 async def test_owner_cannot_pay_own_shop(shop, ask):
     await shop.post("/v1/wallet/top-ups", {"amount": 500_00})
-    reply = await shop.post(f"/v1/payments/{await ask()}/pay")
+    reply = await shop.pay(await ask())
     assert reply.status_code == 409 and reply.json()["error"]["code"] == "own_shop"
 
 
 async def test_refunds_together_never_exceed_the_payment(person, shop, ask):
     asha, reference = await person("asha", 100_00), await ask(100_00)
-    await asha.post(f"/v1/payments/{reference}/pay")
+    await asha.pay(reference, 100_00)
     path = f"/v1/merchant/payments/{reference}/refunds"
     replies = await asyncio.gather(*(shop.post(path, {"amount": 40_00}) for _ in range(5)))
     assert codes(replies) == [201, 201, 422, 422, 422]
@@ -212,7 +214,7 @@ async def test_shop_must_be_approved(person, shop, ask, db):
     await db.execute("UPDATE pay.merchants SET status = 'suspended'")
     body = {"amount": 5, "description": "Tea"}
     assert (await shop.post("/v1/merchant/payments", body)).status_code == 403
-    assert (await asha.post(f"/v1/payments/{reference}/pay")).status_code == 403
+    assert (await asha.pay(reference)).status_code == 403
     assert await asha.balance() == 500_00
 
 
@@ -262,7 +264,7 @@ async def test_database_refuses_money_from_nowhere(person, owner_url, database_u
 
 async def test_database_refuses_to_reopen_a_payment(person, ask, db):
     asha, reference = await person("asha", 500_00), await ask()
-    await asha.post(f"/v1/payments/{reference}/pay")
+    await asha.pay(reference)
     with pytest.raises(asyncpg.CheckViolationError, match="cannot go from completed"):
         await db.execute(
             "UPDATE pay.payments SET state = 'created', payer_id = NULL, completed_at = NULL"

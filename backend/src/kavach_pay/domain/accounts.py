@@ -55,6 +55,7 @@ class Account:
     status: str
     role: Role
     password_hash: str
+    pay_id: str
 
     @property
     def active(self) -> bool:

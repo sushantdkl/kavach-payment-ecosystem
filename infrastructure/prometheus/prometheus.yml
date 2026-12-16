@@ -1,4 +1,4 @@
-# Independent measurements: the HPA baseline, Grafana and checks of Kavach's own numbers use these.
+# Independent measurements: the HPA baseline and checks of Kavach's own numbers use these.
 global:
   scrape_interval: 5s
   evaluation_interval: 15s

@@ -24,13 +24,22 @@ def generate_private_key() -> bytes:
 
 
 class RandomSecrets:
-    """Every secret has at least 192 random bits, so a fast hash is enough to store it."""
+    """Every secret has at least 120 random bits, so a fast hash is enough to store it."""
 
-    def __init__(self, webhook_key: bytes) -> None:
-        self._webhook_key = webhook_key
+    def __init__(self, webhook_key: bytes, pin_key: bytes) -> None:
+        self._webhook_key, self._pin_key = webhook_key, pin_key
 
     def refresh_token(self) -> str:
         return secrets.token_urlsafe(32)
+
+    def recovery_code(self) -> str:
+        """Five groups of five letters and digits, without the ones that look alike."""
+        letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+        return "-".join("".join(secrets.choice(letters) for _ in range(5)) for _ in range(5))
+
+    def pin(self, account_id: uuid.UUID, pin: str) -> str:
+        mac = hmac.new(self._pin_key, account_id.bytes + pin.encode(), hashlib.sha256)
+        return mac.hexdigest()
 
     def api_key(self) -> str:
         return "kp_sandbox_" + secrets.token_urlsafe(32)

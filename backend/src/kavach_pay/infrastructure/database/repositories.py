@@ -11,8 +11,8 @@ from ...domain.ledger import LedgerAccount, Posting
 from ...domain.merchants import Merchant, MerchantStatus
 from ...domain.payments import Payment, State
 
-ACCOUNT = "id, email, full_name, status, role, password_hash"
-MERCHANT = "id, owner_id, name, category, status"
+ACCOUNT = "id, email, full_name, status, role, password_hash, pay_id"
+MERCHANT = "id, owner_id, name, category, status, pay_id"
 
 
 def _account(row: asyncpg.Record | None) -> Account | None:
@@ -59,6 +59,113 @@ class Accounts(Repository):
             "UPDATE auth.accounts SET role = $2 WHERE id = $1", account_id, role
         )
 
+    async def by_pay_id(self, pay_id: str) -> Account | None:
+        sql = f"SELECT {ACCOUNT} FROM auth.accounts WHERE pay_id = $1"
+        return _account(await self.conn.fetchrow(sql, pay_id))
+
+    async def keep_recovery_code(self, account_id: uuid.UUID, hash_: bytes) -> None:
+        await self.conn.execute(
+            """INSERT INTO auth.recovery_codes (account_id, code_hash) VALUES ($1, $2)
+               ON CONFLICT (account_id) DO UPDATE
+               SET code_hash = excluded.code_hash, created_at = now()""",
+            account_id,
+            hash_,
+        )
+
+    async def spend_recovery_code(self, email: str, hash_: bytes) -> Account | None:
+        return _account(
+            await self.conn.fetchrow(
+                f"""WITH spent AS (DELETE FROM auth.recovery_codes c USING auth.accounts a
+                      WHERE a.id = c.account_id AND a.email = $1 AND c.code_hash = $2
+                      RETURNING c.account_id)
+                    SELECT {ACCOUNT} FROM auth.accounts
+                    WHERE id IN (SELECT account_id FROM spent)""",
+                email,
+                hash_,
+            )
+        )
+
+    async def security(self, account_id: uuid.UUID) -> Row:
+        row = await self.conn.fetchrow(
+            """SELECT p.account_id IS NOT NULL AS pin, p.changed_at AS pin_changed_at,
+                      coalesce(p.failures, 0) AS failures,
+                      CASE WHEN p.locked_until > now() THEN p.locked_until END AS locked_until,
+                      c.created_at AS recovery_code_at,
+                      (SELECT count(*) FROM auth.trusted_devices d
+                        WHERE d.account_id = a.id AND d.expires_at > now()) AS trusted_devices
+               FROM auth.accounts a LEFT JOIN auth.pins p ON p.account_id = a.id
+               LEFT JOIN auth.recovery_codes c ON c.account_id = a.id WHERE a.id = $1""",
+            account_id,
+        )
+        return dict(row)
+
+
+class Pins(Repository):
+    async def keep(self, account_id: uuid.UUID, pin_hash: str) -> None:
+        await self.conn.execute(
+            """INSERT INTO auth.pins (account_id, pin_hash) VALUES ($1, $2)
+               ON CONFLICT (account_id) DO UPDATE SET pin_hash = excluded.pin_hash, failures = 0,
+                 locked_until = NULL, changed_at = now()""",
+            account_id,
+            pin_hash,
+        )
+
+    async def count_try(self, account_id: uuid.UUID, most: int) -> Row | None:
+        row = await self.conn.fetchrow(
+            """UPDATE auth.pins SET failures = failures + 1
+               WHERE account_id = $1 AND failures < $2
+                 AND (locked_until IS NULL OR locked_until <= now())
+               RETURNING pin_hash, failures""",
+            account_id,
+            most,
+        )
+        return dict(row) if row else None
+
+    async def lock(self, account_id: uuid.UUID, minutes: int) -> None:
+        sql = "UPDATE auth.pins SET locked_until = now() + make_interval(mins => $2) "
+        await self.conn.execute(sql + "WHERE account_id = $1", account_id, minutes)
+
+    async def state(self, account_id: uuid.UUID) -> Row | None:
+        row = await self.conn.fetchrow(
+            """SELECT failures, greatest(ceil(extract(epoch FROM locked_until - now())), 1)::int
+                      AS wait FROM auth.pins WHERE account_id = $1""",
+            account_id,
+        )
+        return dict(row) if row else None
+
+    async def forget_tries(self, account_id: uuid.UUID) -> None:
+        sql = "UPDATE auth.pins SET failures = 0, locked_until = NULL WHERE account_id = $1"
+        await self.conn.execute(sql, account_id)
+
+
+class Devices(Repository):
+    async def trust(self, account_id: uuid.UUID, hash_: bytes, days: int) -> None:
+        await self.conn.execute(
+            """INSERT INTO auth.trusted_devices (token_hash, account_id, expires_at)
+               VALUES ($2, $1, now() + make_interval(days => $3))""",
+            account_id,
+            hash_,
+            days,
+        )
+
+    async def owner(self, hash_: bytes) -> Account | None:
+        columns = ", ".join(f"a.{c}" for c in ACCOUNT.split(", "))
+        return _account(
+            await self.conn.fetchrow(
+                f"""SELECT {columns} FROM auth.trusted_devices d
+                    JOIN auth.accounts a ON a.id = d.account_id
+                    WHERE d.token_hash = $1 AND d.expires_at > now()""",
+                hash_,
+            )
+        )
+
+    async def forget(self, hash_: bytes) -> None:
+        await self.conn.execute("DELETE FROM auth.trusted_devices WHERE token_hash = $1", hash_)
+
+    async def forget_all(self, account_id: uuid.UUID) -> None:
+        sql = "DELETE FROM auth.trusted_devices WHERE account_id = $1"
+        await self.conn.execute(sql, account_id)
+
 
 class Sessions(Repository):
     async def open(
@@ -80,17 +187,21 @@ class Sessions(Repository):
         sql = "INSERT INTO auth.refresh_tokens (token_hash, session_id) VALUES ($1, $2)"
         await self.conn.execute(sql, token_hash, session_id)
 
-    async def spend(self, old: bytes, new: bytes) -> tuple[str, uuid.UUID, uuid.UUID] | None:
+    async def spend(
+        self, old: bytes, new: bytes, idle_hours: int
+    ) -> tuple[str, uuid.UUID, uuid.UUID] | None:
         # The UPDATE below already lets only one caller spend a token. Locking the session as
         # well stops a refresh from overlapping a logout.
         row = await self.conn.fetchrow(
             """SELECT s.id, s.account_id,
-                      a.status = 'active' AND s.revoked_at IS NULL AND s.expires_at > now() AS live
+                      a.status = 'active' AND s.revoked_at IS NULL AND s.expires_at > now()
+                        AND s.last_used_at > now() - make_interval(hours => $2) AS live
                FROM auth.refresh_tokens t
                JOIN auth.sessions s ON s.id = t.session_id
                JOIN auth.accounts a ON a.id = s.account_id
                WHERE t.token_hash = $1 FOR UPDATE OF s""",
             old,
+            idle_hours,
         )
         if row is None or not row["live"]:
             return None
@@ -322,6 +433,10 @@ class Merchants(Repository):
         sql = f"SELECT {MERCHANT} FROM pay.merchants WHERE id = $1"
         return _merchant(await self.conn.fetchrow(sql + " FOR UPDATE" * lock, merchant_id))
 
+    async def by_pay_id(self, pay_id: str) -> Merchant | None:
+        sql = f"SELECT {MERCHANT} FROM pay.merchants WHERE pay_id = $1"
+        return _merchant(await self.conn.fetchrow(sql, pay_id))
+
     async def set_status(
         self, merchant_id: uuid.UUID, status: MerchantStatus, by: uuid.UUID
     ) -> None:
@@ -357,7 +472,7 @@ class Merchants(Repository):
     async def by_key(self, hash_: bytes) -> Merchant | None:
         return _merchant(
             await self.conn.fetchrow(
-                """SELECT m.id, m.owner_id, m.name, m.category, m.status
+                """SELECT m.id, m.owner_id, m.name, m.category, m.status, m.pay_id
                    FROM pay.api_keys k JOIN pay.merchants m ON m.id = k.merchant_id
                    JOIN auth.accounts a ON a.id = m.owner_id
                    WHERE k.key_hash = $1 AND k.revoked_at IS NULL AND a.status = 'active'""",
@@ -447,6 +562,8 @@ class Records(Repository):
 class PostgresUnitOfWork:
     def __init__(self, conn: asyncpg.Connection) -> None:
         self.accounts = Accounts(conn)
+        self.pins = Pins(conn)
+        self.devices = Devices(conn)
         self.sessions = Sessions(conn)
         self.limits = Limits(conn)
         self.ledger = Ledger(conn)

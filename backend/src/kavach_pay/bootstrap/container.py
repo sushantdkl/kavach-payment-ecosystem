@@ -10,6 +10,7 @@ from ..application.use_cases.administration import Administration
 from ..application.use_cases.auth import Auth, Limits
 from ..application.use_cases.merchants import Merchants
 from ..application.use_cases.payments import Payments
+from ..application.use_cases.pins import Pins
 from ..application.use_cases.wallet import Wallet
 from ..infrastructure.database.connection import Database
 from ..infrastructure.database.queries import PostgresQueries
@@ -25,7 +26,8 @@ from .config import Settings
 
 
 def make_secrets(settings: Settings) -> RandomSecrets:
-    return RandomSecrets(settings.webhook_key.get_secret_value().encode())
+    keys = (settings.webhook_key, settings.pin_key)
+    return RandomSecrets(*(key.get_secret_value().encode() for key in keys))
 
 
 async def make_database(settings: Settings, role: str) -> Database:
@@ -44,6 +46,7 @@ def make_meter(settings: Settings) -> RequestMeter:
 def wire(settings: Settings, database: Database, hasher: Hasher, signer: Signer) -> Services:
     secrets, queries = make_secrets(settings), PostgresQueries(database)
     transaction = database.transaction
+    pins = Pins(transaction, hasher, secrets, outcome)
     auth = Auth(
         transaction=transaction,
         hasher=hasher,
@@ -58,14 +61,22 @@ def wire(settings: Settings, database: Database, hasher: Hasher, signer: Signer)
         ),
         common_passwords=common_passwords(),
         session_days=settings.session_days,
+        idle_hours=settings.session_idle_hours,
+        device_days=settings.device_days,
+        pins=pins,
     )
     targets = Targets(settings.webhook_allow_private)
     return Services(
         auth=auth,
         wallet=Wallet(
-            transaction, outcome, settings.recipient_lookups, settings.rate_window_seconds
+            transaction,
+            outcome,
+            settings.recipient_lookups,
+            settings.rate_window_seconds,
+            pins,
+            queries,
         ),
-        payments=Payments(transaction, secrets, outcome, lambda: datetime.now(UTC)),
+        payments=Payments(transaction, secrets, outcome, lambda: datetime.now(UTC), pins),
         merchants=Merchants(transaction, secrets, outcome, targets),
         administration=Administration(transaction, queries, outcome),
         queries=queries,

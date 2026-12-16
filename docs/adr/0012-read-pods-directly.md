@@ -7,7 +7,7 @@ gives an estimate, limited by the width of its buckets, and its rates lag behind
 
 **Decision.** Each pod keeps its latest raw observations. Kavach finds the pods through the Kubernetes API, reads
 them directly every **five** seconds and calculates percentiles from all observations together. Prometheus scrapes
-the same services independently, and serves Grafana and the cross-check.
+the same services independently, and serves the cross-check.
 
 **Why five seconds and not two.** A P95 needs at least 20 requests. At the normal rates of this platform two
 seconds often hold fewer. A new pod also needs several seconds to become ready, so deciding more often would

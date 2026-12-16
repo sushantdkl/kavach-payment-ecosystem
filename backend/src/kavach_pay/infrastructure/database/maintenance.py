@@ -11,6 +11,7 @@ async def clean_up(database: Database) -> dict[str, int]:
         "rate_limits": "DELETE FROM auth.rate_limits WHERE expires_at <= now()",
         "sessions": """DELETE FROM auth.sessions WHERE expires_at < now() - interval '30 days'
                        OR revoked_at < now() - interval '30 days'""",
+        "trusted_devices": "DELETE FROM auth.trusted_devices WHERE expires_at <= now()",
         "idempotency_keys": """DELETE FROM pay.idempotency_keys
                                WHERE created_at < now() - interval '7 days'""",
     }

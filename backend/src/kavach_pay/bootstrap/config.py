@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     jwt_audience: str = "kavach"
     access_token_seconds: int = Field(600, ge=60, le=900)
     session_days: int = Field(30, ge=1, le=90)
+    session_idle_hours: int = Field(12, ge=1, le=720)  # without a visit; then a new sign-in
+    device_days: int = Field(90, ge=1, le=365)  # a browser that may sign in with the PIN
 
     # OWASP's stated minimum for Argon2id. Tests may not lower these in production.
     argon2_memory_kib: int = Field(19456, ge=8)
@@ -47,6 +49,8 @@ class Settings(BaseSettings):
 
     # Signs webhooks. Needed only by processes that show or use webhook secrets.
     webhook_key: SecretStr = Field(min_length=32)
+    # Mixed into every PIN before it is hashed. Without it all PINs must be set again.
+    pin_key: SecretStr = Field(min_length=32)
     webhook_allow_private: bool = False  # true only on a laptop
     website_url: str = "http://localhost:3000"
 

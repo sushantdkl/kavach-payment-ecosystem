@@ -27,6 +27,7 @@ class Merchant:
     name: str
     category: str
     status: MerchantStatus
+    pay_id: str
 
     def check_trading(self) -> None:
         if self.status is not MerchantStatus.APPROVED:

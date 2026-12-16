@@ -127,7 +127,13 @@ async def test_database_itself_refuses_a_second_unused_token(signed_in, db):
 def test_settings_need_exactly_one_key(database_url, private_key):
     for keys in ({}, {"jwt_private_key": private_key, "jwt_private_key_file": "x.pem"}):
         with pytest.raises(ValueError, match="exactly one"):
-            Settings(_env_file=None, database_url=database_url, webhook_key="k" * 32, **keys)
+            Settings(
+                _env_file=None,
+                database_url=database_url,
+                webhook_key="k" * 32,
+                pin_key="p" * 32,
+                **keys,
+            )
 
 
 def test_secrets_do_not_appear_when_settings_are_printed(make_settings):
@@ -168,6 +174,7 @@ def test_real_process_stays_ready_while_saturated(database_url, private_key, tmp
         "PORT": str(port),
         "OPS_PORT": str(ops_port),
         "WEBHOOK_KEY": "k" * 32,
+        "PIN_KEY": "p" * 32,
         "LOGIN_ATTEMPTS_PER_ACCOUNT": "100000",
         "LOGIN_ATTEMPTS_PER_ADDRESS": "100000",
     }

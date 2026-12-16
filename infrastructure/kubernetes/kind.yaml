@@ -4,4 +4,3 @@ nodes:
   - role: control-plane
     extraPortMappings:
       - { containerPort: 30080, hostPort: 8080, listenAddress: 127.0.0.1 }  # website
-      - { containerPort: 30300, hostPort: 3030, listenAddress: 127.0.0.1 }  # Grafana

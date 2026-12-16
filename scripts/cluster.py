@@ -75,7 +75,6 @@ def make_secrets() -> None:
         },
     )
     secret("ai", {"DATABASE_URL": address("kavach_ai_app", ai, "kavach_ai_db")})
-    secret("grafana", {"password": secrets.token_urlsafe(18)})
     secret("ai-service-token", {"token": secrets.token_hex(32)})
 
 
@@ -110,9 +109,6 @@ def up() -> None:
         kubectl("create", "namespace", NAME)
     make_secrets()
     config_map("prometheus", "prometheus/prometheus.yml")
-    config_map(
-        "grafana", *(f"grafana/{f}" for f in ("datasource.yaml", "provider.yaml", "platform.json"))
-    )
 
     # Needed by the HPA baseline. kind signs the kubelet's certificate itself.
     if not kubectl(
@@ -150,13 +146,7 @@ def up() -> None:
 
 def status() -> None:
     kubectl("get", "pods", "-o", "wide")
-    print(
-        "\nWebsite  http://localhost:8080\nGrafana  http://localhost:3030  (user admin; password:"
-    )
-    print(
-        "  kubectl --kubeconfig kubeconfig-local -n kavach-pay get secret grafana"
-        " -o go-template='{{.data.password | base64decode}}')"
-    )
+    print("Website  http://localhost:8080\nKavach AI  http://localhost:8080/kavach")
 
 
 def backup() -> None:

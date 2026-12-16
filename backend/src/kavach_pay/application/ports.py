@@ -28,6 +28,34 @@ class Accounts(Protocol):
     async def set_status(self, account_id: uuid.UUID, status: str) -> None: ...
     async def set_role(self, account_id: uuid.UUID, role: Role) -> None: ...
 
+    async def by_pay_id(self, pay_id: str) -> Account | None: ...
+    async def keep_recovery_code(self, account_id: uuid.UUID, hash_: bytes) -> None:
+        """Replaces the earlier one."""
+
+    async def spend_recovery_code(self, email: str, hash_: bytes) -> Account | None:
+        """None when it is not the code of this account. A code works once."""
+
+    async def security(self, account_id: uuid.UUID) -> Row: ...
+
+
+class Pins(Protocol):
+    async def keep(self, account_id: uuid.UUID, pin_hash: str) -> None:
+        """Sets or replaces the PIN, and forgives earlier wrong tries."""
+
+    async def count_try(self, account_id: uuid.UUID, most: int) -> Row | None:
+        """Counts one more try. None when there is no PIN or no try is allowed now."""
+
+    async def state(self, account_id: uuid.UUID) -> Row | None: ...
+    async def lock(self, account_id: uuid.UUID, minutes: int) -> None: ...
+    async def forget_tries(self, account_id: uuid.UUID) -> None: ...
+
+
+class Devices(Protocol):
+    async def trust(self, account_id: uuid.UUID, hash_: bytes, days: int) -> None: ...
+    async def owner(self, hash_: bytes) -> Account | None: ...
+    async def forget(self, hash_: bytes) -> None: ...
+    async def forget_all(self, account_id: uuid.UUID) -> None: ...
+
 
 class Sessions(Protocol):
     async def open(
@@ -35,7 +63,9 @@ class Sessions(Protocol):
     ) -> uuid.UUID | None:
         """None when the account is no longer active."""
 
-    async def spend(self, old: bytes, new: bytes) -> tuple[str, uuid.UUID, uuid.UUID] | None:
+    async def spend(
+        self, old: bytes, new: bytes, idle_hours: int
+    ) -> tuple[str, uuid.UUID, uuid.UUID] | None:
         """Exchange a refresh token. ("ok" or "reused", account, session), or None."""
 
     async def live(self, account_id: uuid.UUID, session_id: uuid.UUID) -> Row | None: ...
@@ -89,6 +119,7 @@ class Merchants(Protocol):
     async def add(self, owner_id: uuid.UUID, name: str, category: str) -> uuid.UUID | None: ...
     async def by_owner(self, owner_id: uuid.UUID) -> Merchant | None: ...
     async def by_id(self, merchant_id: uuid.UUID, lock: bool = False) -> Merchant | None: ...
+    async def by_pay_id(self, pay_id: str) -> Merchant | None: ...
     async def set_status(
         self, merchant_id: uuid.UUID, status: MerchantStatus, by: uuid.UUID
     ) -> None: ...
@@ -120,6 +151,8 @@ class UnitOfWork(Protocol):
     """One database transaction. It commits when the block ends and undoes everything on error."""
 
     accounts: Accounts
+    pins: Pins
+    devices: Devices
     sessions: Sessions
     limits: Limits
     ledger: Ledger
@@ -149,6 +182,10 @@ class Signer(Protocol):
 
 class Secrets(Protocol):
     def refresh_token(self) -> str: ...
+    def recovery_code(self) -> str: ...
+    def pin(self, account_id: uuid.UUID, pin: str) -> str:
+        """Mixed with a key that the database does not hold: 10,000 PINs are quickly tried."""
+
     def api_key(self) -> str: ...
     def reference(self, prefix: str) -> str: ...
     def digest(self, secret: str) -> bytes: ...
@@ -170,7 +207,12 @@ class Queries(Protocol):
 
     async def wallet(self, account_id: uuid.UUID) -> Row: ...
     async def transactions(
-        self, account_id: uuid.UUID, before: int | None, limit: int, kind: str | None
+        self,
+        account_id: uuid.UUID,
+        before: int | None,
+        limit: int,
+        kind: str | None,
+        incoming: bool = False,
     ) -> list[Row]: ...
     async def transaction(self, account_id: uuid.UUID, transaction_id: uuid.UUID) -> Row | None: ...
     async def payment_for_payer(self, reference: str) -> Row | None: ...

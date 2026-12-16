@@ -16,6 +16,7 @@ from kavach_pay.infrastructure.database.migrate import create_database, migrate
 from kavach_pay.infrastructure.security.tokens import generate_private_key
 
 PASSWORD = "seven quiet rivers at dawn"
+PIN = "2580"
 
 
 def server_url() -> str:
@@ -61,6 +62,7 @@ def make_settings(database_url, private_key):
     def make(**changes) -> Settings:
         values = {"database_url": database_url, "jwt_private_key": private_key}
         values |= {"webhook_key": "test webhook key, 32 characters or more", "pod_name": "pod-test"}
+        values |= {"pin_key": "test pin key, also 32 characters or more"}
         return Settings(_env_file=None, **{**values, "jwt_private_key_file": None, **changes})
 
     return make
@@ -140,6 +142,10 @@ class Person:
     async def post(self, path: str, body=None, key: str | None = None):
         return await self.send("POST", path, body, key)
 
+    async def pay(self, reference: str, amount: int = 250_00, pin: str = PIN, key=None):
+        """Pays a shop's request, as the checkout page does."""
+        return await self.post(f"/v1/payments/{reference}/pay", {"amount": amount, "pin": pin}, key)
+
     async def balance(self) -> int:
         return (await self.get("/v1/wallet")).json()["balance"]
 
@@ -148,7 +154,9 @@ class Person:
 async def person(api, db):
     async def make(name: str, money: int = 0, role: str | None = None) -> Person:
         email = f"{name}@example.com"
-        assert (await register(api, email=email, full_name=name.title())).status_code == 201
+        assert (
+            await register(api, email=email, full_name=name.title(), pin=PIN)
+        ).status_code == 201
         if role:
             await db.execute("UPDATE auth.accounts SET role = $2 WHERE email = $1", email, role)
         who = Person(api, email, (await login(api, email=email)).json())

@@ -13,6 +13,7 @@ from kavach_ai.bootstrap import trainer
 from kavach_ai.domain import unusual
 from kavach_ai.domain.entities import Window
 from kavach_ai.infrastructure.forecasting.learners import Learners
+from kavach_ai.infrastructure.persistence.reports import Reports
 
 T0 = datetime(2026, 12, 1, tzinfo=UTC)
 CHOICES = {
@@ -81,9 +82,28 @@ def test_examples_never_cross_a_gap():
     assert all(e.actual == e.now + 3 for e in made)
 
 
+def made_from(records, horizon=3):
+    parts = dataset.split(records)
+    return {name: dataset.examples(found, horizon) for name, found in parts.items()}
+
+
 def test_missing_families_are_named():
-    records = [record(3600 * n, n + 1, family="a" if n < 18 else "b") for n in range(20)]
-    assert dataset.missing_families(dataset.split(records))["train"] == ["b"]
+    records = [
+        record(3600 * n + 5 * i, n + 1, family="a" if n < 18 else "b")
+        for n in range(20)
+        for i in range(45)
+    ]
+    missing = dataset.missing_families(made_from(records))
+    assert missing == {"train": ["b"], "validate": ["b"], "test": []}
+
+
+def test_a_stretch_too_short_for_one_example_does_not_veto_a_model():
+    """Ten windows of preparation traffic, without a run, once made every model "lack" them."""
+    short = [record(5 * i, family="organic") for i in range(10)]
+    runs = [record(3600 * (n + 1) + 5 * i, n + 1) for n in range(20) for i in range(45)]
+    assert "organic" in {r["family"] for r in dataset.split(short + runs)["train"]}
+    missing = dataset.missing_families(made_from(short + runs))
+    assert missing == {"train": [], "validate": [], "test": []}
 
 
 def test_models_survive_being_stored():
@@ -147,6 +167,34 @@ async def test_comparison_and_invalid_runs_never_train(db, store):
     }
 
 
+async def test_idle_time_outside_runs_is_not_demand(db, store):
+    for i in range(30):
+        arrivals = 3 if i % 2 else 0  # someone clicks now and then; between, nothing arrives
+        at = T0 + timedelta(seconds=5 * (i + 1))
+        mix = {"GET /a": arrivals}
+        w = Window("pay", at, 5, arrivals, arrivals, 0, 0, arrivals, endpoints=mix, ready=1)
+        await store.add_window(w, "steady", None, False, None)
+    assert len(await store.training_windows("pay")) == 15
+    assert await store.new_windows("pay", None) == 15
+    assert (await Reports(store.pool).training_status("pay"))["new_windows"] == 15
+
+
+async def test_charts_leave_out_counts_known_to_be_wrong(db, store):
+    pause = await store.pool.fetchval(
+        """INSERT INTO kavach.runs (name, purpose, family, strategy, plan)
+           VALUES ('pause', 'comparison', 'pause', '-', '{}') RETURNING id"""
+    )
+    now = datetime.now(UTC)
+    for i, (arrivals, lost) in enumerate([(10, 0), (108_451, 88_452), (12, 0)]):
+        at = now - timedelta(seconds=15 - 5 * i)
+        w = Window("pay", at, 5, arrivals, arrivals, 0, 0, arrivals / 5, ready=1, lost=lost)
+        await store.add_window(w, "steady", None, False, pause if i else None)
+    points = (await Reports(store.pool).telemetry("pay", 15))["points"]
+    assert [p["demand"] for p in points] == [2.0, None, 2.4]
+    assert [p["incomplete"] for p in points] == [0, 1, 0]
+    assert not any(p["planned"] for p in points)  # outside a run, or in a pause
+
+
 async def test_detector_finds_planned_unusual_windows(db, store):
     await fill(store, family=lambda n: "mixed" if n % 2 else "calm", bad=("mixed",))
     found = await train.train_detector(store, Quick(), "pay")
@@ -176,21 +224,30 @@ def test_mix_distance_and_robust_distance():
 
 
 async def test_training_runs_by_itself_and_waits_for_measurements(db, store):
+    status = Reports(store.pool).training_status
+    assert (await status("pay"))["state"] == "not_enough_data"
     await fill(store)
     await db.execute(
         """INSERT INTO kavach.runs (name, purpose, family, strategy, plan)
            VALUES ('compare', 'comparison', 'spike', 'hpa', '{}')"""
     )
+    waiting = await status("pay")
+    assert (waiting["state"], waiting["next"]) == ("waiting_for_measurement", "first_model")
+    assert waiting["held_by"]["name"] == "compare" and waiting["new_windows"] == 12 * 180
     await trainer.check(store, Quick(), "pay", 3)
     assert await db.fetchval("SELECT count(*) FROM kavach.trainings") == 0
     await db.execute("UPDATE kavach.runs SET finished_at = now() WHERE name = 'compare'")
+    assert (await status("pay"))["state"] == "due"
     await trainer.check(store, Quick(), "pay", 3)
     done = await db.fetchrow("SELECT * FROM kavach.trainings")
     assert (done["trigger"], done["outcome"]) == ("first_model", "promoted")
     assert json.loads(done["detail"])["forecast"]["algorithm"] in CHOICES
+    after = await status("pay")
+    assert (after["state"], after["new_windows"], after["next"]) == ("not_enough_data", 0, None)
     await trainer.check(store, Quick(), "pay", 3)  # nothing new since then
     assert await db.fetchval("SELECT count(*) FROM kavach.trainings") == 1
     assert await store.ask_training("pay", "operator", "staff-1")
+    assert (await status("pay"))["state"] == "asked"
     assert await store.ask_training("pay", "operator", "staff-1") is None  # one at a time
 
 

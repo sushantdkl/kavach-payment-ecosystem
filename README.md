@@ -34,7 +34,8 @@ npm run dev
 Run it in this folder: inside `frontend` the same command starts only the website, without its API.
 Kavach is not needed for this. The platform works without it.
 
-A window for looking into the database is optional: `docker compose --profile tools up -d pgadmin`.
+To look into the database: `docker compose exec postgres psql -U kavach_owner kavach_pay_db`. In the cluster,
+`kubectl -n kavach-pay exec -it postgres-0 -- psql -U kavach_owner kavach_ai_db`.
 
 ## Run everything on Kubernetes
 

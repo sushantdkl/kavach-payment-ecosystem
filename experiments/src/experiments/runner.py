@@ -8,11 +8,12 @@ import hashlib
 import json
 import logging
 import os
+import platform
 import random
 import re
 import ssl
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -29,7 +30,54 @@ from .workloads import Plan, arrivals
 log = logging.getLogger("experiments")
 SERVICES = ("backend-auth", "backend-payments")
 NAMESPACE = "kavach-pay"
+WAITS = (1, 2, 5, 10, 10, 10)  # seconds between attempts when Kubernetes does not answer
 LATE_MS = 100  # when our own client is later than this, it was the bottleneck and the run is void
+# Seconds until the controller has filed the window that holds the last requests. A window belongs
+# to the run open when it ends, so a run or pause closes only after this.
+LAST_WINDOW = 6
+
+
+async def patiently[T](call: Callable[[], Awaitable[T]]) -> T:
+    """A busy computer can stop Kubernetes for some seconds. That must not end a campaign of days.
+    Only for calls that may safely be made twice."""
+    for wait in WAITS:
+        try:
+            return await call()
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code < 500:
+                raise
+            problem = exc
+        except httpx.TransportError as exc:
+            problem = exc
+        log.warning("Kubernetes did not answer, trying again in %d s: %r", wait, problem)
+        await asyncio.sleep(wait)
+    return await call()
+
+
+def machine(root: Path = Path("/proc")) -> dict[str, Any]:
+    """The computer as this pod sees it. A kind node shares the kernel and processors of the host,
+    so this names the machine whose capacity was measured. Turbo and power settings of Windows
+    cannot be seen from here; docs/limitations.md records them."""
+
+    def first(name: str, key: str) -> str | None:
+        try:
+            lines = (root / name).read_text().splitlines()
+        except OSError:
+            return None
+        return next((line.split(":", 1)[1].strip() for line in lines if line.startswith(key)), None)
+
+    return {
+        "processor": first("cpuinfo", "model name"),
+        "logical_cpus": os.cpu_count(),
+        "memory": first("meminfo", "MemTotal"),
+        "kernel": platform.release(),
+    }
+
+
+class PatientCluster(KubernetesCluster):
+    async def _call(self, method: str, path: str, **options: Any) -> dict:
+        ask = super()._call
+        return await patiently(lambda: ask(method, path, **options))
 
 
 class Lab:
@@ -37,7 +85,7 @@ class Lab:
 
     def __init__(self, pool: asyncpg.Pool, http: httpx.AsyncClient, people: People, disk: Path):
         self.pool, self.http, self.people, self.disk = pool, http, people, disk
-        self.cluster = KubernetesCluster(http, NAMESPACE)
+        self.cluster = PatientCluster(http, NAMESPACE)
 
     @staticmethod
     def kubernetes() -> httpx.AsyncClient:
@@ -48,10 +96,30 @@ class Lab:
         path = f"/apis/autoscaling/v2/namespaces/{NAMESPACE}/horizontalpodautoscalers"
         headers = {"Authorization": f"Bearer {(ACCOUNT / 'token').read_text()}"}
         url = f"{path}/{name}" if name else path
-        reply = await self.http.request(method, url, json=body, headers=headers, timeout=10)
-        if reply.status_code not in (200, 201, 404):
+
+        async def ask() -> httpx.Response:
+            return await self.http.request(method, url, json=body, headers=headers, timeout=10)
+
+        reply = await patiently(ask)
+        # 409: an attempt without an answer had created it after all.
+        if reply.status_code not in (200, 201, 404, 409):
             raise RuntimeError(f"HPA {method}: {reply.status_code} {reply.text[:300]}")
         return reply.status_code
+
+    async def environment(self) -> dict[str, Any]:
+        """Where a run was measured. Capacity holds only for one machine and one container size,
+        so every manifest names both. Never fails a run: what cannot be read is said so."""
+        containers: dict[str, Any] = {}
+        for service in SERVICES:
+            path = f"/apis/apps/v1/namespaces/{NAMESPACE}/deployments/{service}"
+            try:
+                headers = {"Authorization": f"Bearer {(ACCOUNT / 'token').read_text()}"}
+                reply = await patiently(lambda p=path, h=headers: self.http.get(p, headers=h))
+                box = reply.raise_for_status().json()["spec"]["template"]["spec"]["containers"][0]
+                containers[service] = {"image": box["image"], "resources": box.get("resources")}
+            except (OSError, httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
+                containers[service] = {"unavailable": repr(exc)}
+        return {"machine": machine(), "containers": containers}
 
     async def strategy(self, service: str, name: str, largest: int) -> None:
         """static-N | hpa-M (M millicores per pod) | kavach-0 | kavach-5 | kavach-10 |
@@ -155,6 +223,7 @@ class Lab:
         manifest = {
             "origin": "controlled",
             "commit": os.environ.get("GIT_COMMIT", "unknown"),
+            "environment": await self.environment(),
             "seconds": first.seconds,
             "abnormal": first.abnormal,
             "services": {
@@ -177,7 +246,7 @@ class Lab:
             outcomes = await asyncio.gather(
                 *(send(m, first.seconds, plans[s][0].seed) for s, m in moments.items())
             )
-            await asyncio.sleep(6)  # the window that holds the last requests
+            await asyncio.sleep(LAST_WINDOW)
             for service, outcome in zip(moments, outcomes, strict=True):
                 records[service] = outcome.records
                 result[service] = {
@@ -191,11 +260,18 @@ class Lab:
             reason = repr(exc)
             log.exception("run failed: %s", name)
         finally:
+            # A stopped campaign ends its run here. As close_interrupted does after a restart, the
+            # new name keeps the run out of attempts(), so stopping does not use up a repeat.
+            # Its last requests stay in the run, not outside every run where they would count as
+            # customers (two windows did on 23 December).
+            stopped = reason == "interrupted"
+            if stopped:
+                await asyncio.sleep(LAST_WINDOW)
             await asyncio.shield(
                 self.pool.execute(
                     """UPDATE kavach.runs SET finished_at = now(), valid = $2, reason = $3,
-                           result = $4 WHERE id = $1""",
-                    run, valid, reason, result,
+                           result = $4, name = $5 WHERE id = $1""",
+                    run, valid, reason, result, f"{name}-interrupted-{run}" if stopped else name,
                 )
             )  # fmt: skip
         log.info("run finished: %s valid=%s %s", name, valid, reason or "")
@@ -269,6 +345,10 @@ class Lab:
         )
         try:
             yield
+        except (Exception, asyncio.CancelledError):
+            # Stopped while it held: sign-ins of the preparation may still be in the open window.
+            await asyncio.sleep(LAST_WINDOW)
+            raise
         finally:
             await asyncio.shield(
                 self.pool.execute(

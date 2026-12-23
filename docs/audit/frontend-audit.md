@@ -15,7 +15,7 @@ At the start of the handover, port 3030 led to Grafana. The payment and operatio
 
 ## Infrastructure and data
 
-The Grafana deployment, service, configuration and secret were removed after saving its local state under the ignored backup directory. Prometheus and the existing controller remain. pgAdmin is optional via the Compose tools profile. No replacement monitoring service was added. The website polls the AI API. The event reader can list events in the namespace and omits raw Kubernetes messages.
+The Grafana deployment, service, configuration and secret were removed after saving its local state under the ignored backup directory. Prometheus and the existing controller remain. pgAdmin was then optional via the Compose tools profile; it was removed on 22 December 2026 ([ADR 0010](../adr/0010-two-databases-in-docker.md)). No replacement monitoring service was added. The website polls the AI API. The event reader can list events in the namespace and omits raw Kubernetes messages.
 
 Both PostgreSQL databases were backed up before recovery of Docker Desktop. Local verification used isolated PostgreSQL instances. Browser interactions there created sandbox transactions in the copies. Local measurement checks used the existing telemetry reader with localhost port mapping, window aggregation, statistics, persistence and API. The local processes had no Kubernetes pods or Prometheus readings. Their windows have zero ready pods and are excluded by the training query.
 

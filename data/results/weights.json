@@ -1,0 +1,72 @@
+[
+ {
+  "service": "backend-auth",
+  "endpoint": "GET /v1/auth/validate",
+  "cpu_ms": 7.259754219578541,
+  "weight": 0.20408360799859976,
+  "measured_at": "2026-12-20T04:04:21.776983+00:00"
+ },
+ {
+  "service": "backend-auth",
+  "endpoint": "POST /v1/auth/login",
+  "cpu_ms": 77.24580998454365,
+  "weight": 2.171506517659372,
+  "measured_at": "2026-12-20T04:04:21.771035+00:00"
+ },
+ {
+  "service": "backend-auth",
+  "endpoint": "POST /v1/auth/logout",
+  "cpu_ms": 8.660166921737542,
+  "weight": 0.24345150783368114,
+  "measured_at": "2026-12-20T04:04:21.782968+00:00"
+ },
+ {
+  "service": "backend-auth",
+  "endpoint": "POST /v1/auth/refresh",
+  "cpu_ms": 8.97843606599839,
+  "weight": 0.2523985759176405,
+  "measured_at": "2026-12-20T04:04:21.780039+00:00"
+ },
+ {
+  "service": "backend-payments",
+  "endpoint": "GET /v1/payments/{reference}",
+  "cpu_ms": 7.485684292527367,
+  "weight": 0.2918245703590131,
+  "measured_at": "2026-12-20T04:11:54.288606+00:00"
+ },
+ {
+  "service": "backend-payments",
+  "endpoint": "GET /v1/transactions",
+  "cpu_ms": 7.8942151981084985,
+  "weight": 0.3077508840186212,
+  "measured_at": "2026-12-20T04:11:54.272861+00:00"
+ },
+ {
+  "service": "backend-payments",
+  "endpoint": "GET /v1/wallet",
+  "cpu_ms": 7.607447410838349,
+  "weight": 0.2965714269319182,
+  "measured_at": "2026-12-20T04:11:54.268559+00:00"
+ },
+ {
+  "service": "backend-payments",
+  "endpoint": "POST /v1/merchant/payments",
+  "cpu_ms": 12.818982698991222,
+  "weight": 0.49973976625050937,
+  "measured_at": "2026-12-20T04:11:54.278867+00:00"
+ },
+ {
+  "service": "backend-payments",
+  "endpoint": "POST /v1/payments/{reference}/pay",
+  "cpu_ms": 63.75017189752759,
+  "weight": 2.485259302597179,
+  "measured_at": "2026-12-20T04:11:54.291689+00:00"
+ },
+ {
+  "service": "backend-payments",
+  "endpoint": "POST /v1/transfers",
+  "cpu_ms": 63.41141540574453,
+  "weight": 2.472053099422193,
+  "measured_at": "2026-12-20T04:11:54.275752+00:00"
+ }
+]

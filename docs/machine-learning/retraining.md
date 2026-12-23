@@ -7,15 +7,22 @@ its processor limit allows.
 
 ## When
 
-Only if at least one hour of new windows exists, and then for the first of these reasons:
+Only if at least one hour of new windows exists, and then for the first of these reasons. A window counts only if it
+could teach: it belongs to a valid collection run, or to ordinary operation in which something arrived.
 
 1. there is no model yet
 2. live forecasts are 1.5 times worse than promised
 3. two hours of new windows exist
 4. six hours have passed
-5. an operator asked (this works at any time)
+5. an operator asked (this needs no new data, but waits like the others while something is measured)
 
-It waits while a comparison is measured.
+It waits while anything is measured: a comparison, a capacity or cost measurement, and a whole collection campaign,
+because the experiment client marks its session as a pause. Training on the laptop that serves the measured pods
+would disturb them. The minutes after a campaign ends are therefore when the first training on its data happens.
+
+The models page says which of these applies at the moment: training, waiting for a named measurement, not enough
+new windows (with the count), or up to date. It reads the database with the trainer's own rule
+(`GET /v1/services/{service}/training-status`).
 
 ## Who wins
 

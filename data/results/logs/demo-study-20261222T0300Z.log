@@ -1,0 +1,20 @@
+{"time": "2026-12-22T03:00:41.906+00:00", "level": "INFO", "logger": "experiments", "message": "preparing sandbox customers"}
+{"time": "2026-12-22T03:01:14.904+00:00", "level": "INFO", "logger": "experiments", "message": "ready: 1711 sandbox customers"}
+{"time": "2026-12-22T03:04:31.340+00:00", "level": "INFO", "logger": "experiments", "message": "run started: demo-1"}
+{"time": "2026-12-22T03:14:37.596+00:00", "level": "INFO", "logger": "experiments", "message": "run finished: demo-1 valid=True "}
+{"time": "2026-12-22T03:14:37.654+00:00", "level": "INFO", "logger": "experiments", "message": "backend-payments {'requests': 6551, 'unsent': 0, 'answered_share': 1.0, 'over_objective_share': 0.012822469851931003, 'windows': 120, 'windows_failed': 7, 'average_ms': 65.80000850248709, 'max_ms': 2064.7133708056344, 'p50_ms': 32.67647104280513, 'p95_ms': 178.42723238783265, 'p99_ms': 328.96449160870134, 'client_late_p99_ms': 2.356775639555053, 'statuses': {'201': 2946, '200': 3605}, 'measured': 121, 'pod_seconds': 2210.0047291060328, 'most_pods': 6, 'cpu_seconds': 193.66400000000002, 'incomplete': 0, 'scalings': 11, 'raw': {'file': 'demo-1--backend-payments.csv.gz', 'sha256': '1aec89ad6d0d8136433febbc235cf9234f428a353674ffd690ed7e54fc91c806'}}"}
+{"time": "2026-12-22T03:15:30.271+00:00", "level": "INFO", "logger": "experiments", "message": "forecasting: 5 s done"}
+{"time": "2026-12-22T03:16:22.118+00:00", "level": "INFO", "logger": "experiments", "message": "forecasting: 10 s done"}
+{"time": "2026-12-22T03:17:12.719+00:00", "level": "INFO", "logger": "experiments", "message": "forecasting: 15 s done"}
+{"time": "2026-12-22T03:18:04.057+00:00", "level": "INFO", "logger": "experiments", "message": "forecasting: 20 s done"}
+{"time": "2026-12-22T03:18:53.314+00:00", "level": "INFO", "logger": "experiments", "message": "forecasting: 30 s done"}
+{"time": "2026-12-22T03:19:45.389+00:00", "level": "INFO", "logger": "experiments", "message": "forecasting: 60 s done"}
+{"time": "2026-12-22T03:20:38.991+00:00", "level": "INFO", "logger": "experiments", "message": "saved /data/studies/study-backend-auth-20261222T031438Z.json"}
+{"time": "2026-12-22T03:21:31.430+00:00", "level": "INFO", "logger": "experiments", "message": "forecasting: 5 s done"}
+{"time": "2026-12-22T03:22:24.332+00:00", "level": "INFO", "logger": "experiments", "message": "forecasting: 10 s done"}
+{"time": "2026-12-22T03:23:16.116+00:00", "level": "INFO", "logger": "experiments", "message": "forecasting: 15 s done"}
+{"time": "2026-12-22T03:24:05.916+00:00", "level": "INFO", "logger": "experiments", "message": "forecasting: 20 s done"}
+{"time": "2026-12-22T03:24:55.589+00:00", "level": "INFO", "logger": "experiments", "message": "forecasting: 30 s done"}
+{"time": "2026-12-22T03:25:47.235+00:00", "level": "INFO", "logger": "experiments", "message": "forecasting: 60 s done"}
+{"time": "2026-12-22T03:26:40.799+00:00", "level": "INFO", "logger": "experiments", "message": "saved /data/studies/study-backend-payments-20261222T032039Z.json"}
+{"time": "2026-12-22T03:26:40.816+00:00", "level": "INFO", "logger": "experiments", "message": "finished: demo study"}

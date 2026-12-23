@@ -112,6 +112,10 @@ def create_api(
     async def trainings(service: Service, limit: Limit = 20) -> list[dict]:
         return await reports.trainings(service, limit)
 
+    @app.get("/v1/services/{service}/training-status", **guarded)
+    async def training_status(service: Service) -> dict:
+        return await reports.training_status(service)
+
     @app.get("/v1/runs", **guarded)
     async def runs(purpose: str | None = None, limit: ManyRuns = 100) -> list[dict]:
         return await reports.runs(purpose, limit)

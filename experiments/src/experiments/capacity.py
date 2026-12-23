@@ -12,6 +12,7 @@ from .workloads import Plan
 
 log = logging.getLogger("experiments")
 WARM_UP = 20  # seconds of every step that are not judged
+BUSY = 0.8  # share of the processor limit above which requests queue and their cost is not exact
 
 
 def constant(level: float, seconds: int) -> Plan:
@@ -53,6 +54,9 @@ async def costs(lab: Lab, service: str, rates: dict[str, float], seconds: int = 
         counts, used, time = await _alone(lab, service, action, rate, seconds)
         known = sum(found.get(name, 0.0) * n for name, n in counts.items() if name != endpoint)
         idle = await _idle(lab, service) * time * 1000
+        share = used / 1000 / time / (await lab.cluster.workload(service)).cpu_limit
+        if share > BUSY:
+            raise RuntimeError(f"{action}: the pod used {share:.0%} of its limit, lower the rate")
         if counts.get(endpoint, 0) < 100:
             raise RuntimeError(f"{action}: only {counts.get(endpoint, 0)} requests were measured")
         found[endpoint] = max((used - idle - known) / counts[endpoint], 0.05)

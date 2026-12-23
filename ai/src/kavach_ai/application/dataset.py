@@ -51,9 +51,14 @@ def split(records: Sequence[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
     return parts
 
 
-def missing_families(parts: dict[str, list[dict[str, Any]]]) -> dict[str, list[str]]:
-    """Families absent from a part. A model cannot be judged on what it never met."""
-    found = {name: {r["family"] for r in records} for name, records in parts.items()}
+def missing_families(made: dict[str, list[Example]]) -> dict[str, list[str]]:
+    """Families absent from a part. A model cannot be judged on what it never met.
+
+    Counted on examples, not on windows: a stretch too short to give one example neither teaches
+    nor judges anything, so it cannot make its family "missing" elsewhere. Fifty seconds of
+    preparation traffic once made every model of a 16-hour collection "lack" a family.
+    """
+    found = {name: {e.family for e in examples} for name, examples in made.items()}
     everything = set().union(*found.values())
     return {name: sorted(everything - families) for name, families in found.items()}
 

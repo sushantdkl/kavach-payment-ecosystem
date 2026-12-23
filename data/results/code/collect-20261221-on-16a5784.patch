@@ -1,0 +1,293 @@
+diff --git a/ai/src/kavach_ai/domain/policies/capacity.py b/ai/src/kavach_ai/domain/policies/capacity.py
+index 7cc9f09..ea6e7ec 100644
+--- a/ai/src/kavach_ai/domain/policies/capacity.py
++++ b/ai/src/kavach_ai/domain/policies/capacity.py
+@@ -40,8 +40,8 @@ def highest_safe(levels: Sequence[Level], objective: Objective) -> float:
+ 
+ def safe_capacity(repeats: Sequence[float]) -> float:
+     """The middle of the repeated measurements, with a margin."""
+-    if not repeats or min(repeats) <= 0:
+-        raise ValueError("every repeat needs at least one rate that kept the objective")
++    if not repeats or median(repeats) <= 0:
++        raise ValueError("most repeats need at least one rate that kept the objective")
+     return CAREFUL * median(repeats)
+ 
+ 
+diff --git a/ai/tests/test_policies.py b/ai/tests/test_policies.py
+index 06f10d8..91465d6 100644
+--- a/ai/tests/test_policies.py
++++ b/ai/tests/test_policies.py
+@@ -49,8 +49,9 @@ def test_capacity_is_the_last_rate_before_the_first_failure():
+     assert not goal.holds(Level(50, 40, 50, 0))  # answered too few
+     assert not goal.holds(Level(50, 50, 50, 0.02))
+     assert capacity.safe_capacity([50, 60, 40]) == 40
++    assert capacity.safe_capacity([0, 50, 60]) == 40  # a bad repeat counts, it is not measured anew
+     with pytest.raises(ValueError, match="repeat"):
+-        capacity.safe_capacity([50, 0])
++        capacity.safe_capacity([0, 0, 50])
+ 
+ 
+ def test_expensive_requests_weigh_more():
+diff --git a/experiments/src/experiments/__main__.py b/experiments/src/experiments/__main__.py
+index 9ba5d71..4ba9f15 100644
+--- a/experiments/src/experiments/__main__.py
++++ b/experiments/src/experiments/__main__.py
+@@ -22,7 +22,9 @@ import os
+ import random
+ import signal
+ import sys
++import traceback
+ from collections.abc import Sequence
++from datetime import UTC, datetime
+ from pathlib import Path
+ 
+ from kavach_ai.infrastructure import logs
+@@ -76,15 +78,21 @@ async def soak(lab: Lab) -> None:
+ 
+ 
+ async def costs(lab: Lab) -> None:
+-    await capacity.costs(lab, "backend-auth", {"login": 8, "logout": 6, "other": 30})
+-    await capacity.costs(lab, "backend-payments", {"pay": 6, "other": 25})
++    # Passwords and PINs are hashed, so these actions need low rates to stay below saturation.
++    auth = {"login": 3, "logout": 6, "other": 30}
++    payments = {"pay": 3, "transfer": 3, "ask": 15, "other": 25}
++    async with lab.hold("costs"):
++        await capacity.costs(lab, "backend-auth", auth)
++        await capacity.costs(lab, "backend-payments", payments)
+ 
+ 
+ async def measure(lab: Lab) -> None:
+-    for service in services():
+-        key = service.upper().replace("-", "_")
+-        steps = [float(s) for s in os.environ[f"STEPS_{key}"].split(",")]
+-        await capacity.one_pod(lab, service, steps, float(os.environ[f"OBJECTIVE_{key}"]))
++    async with lab.hold("capacity"):
++        for service in services():
++            key = service.upper().replace("-", "_")
++            steps = [float(s) for s in os.environ[f"STEPS_{key}"].split(",")]
++            objective = float(os.environ[f"OBJECTIVE_{key}"])
++            await capacity.one_pod(lab, service, steps, objective)
+ 
+ 
+ async def start(lab: Lab) -> None:
+@@ -105,23 +113,24 @@ async def collect(lab: Lab) -> None:
+     strategy = os.environ.get("STRATEGY", "hpa-300")
+     for service in SERVICES:
+         await lab.strategy(service, strategy, LARGEST)
+-    for block in range(1, blocks + 1):
+-        order = random.Random(f"block-{block}").sample(FAMILIES, len(FAMILIES))
+-        for family in order:
+-            name = f"collect-{block:03d}-{family}"
+-            plans = {
+-                s: (make(family, 1000 * block + i, seconds), rates[s])
+-                for i, s in enumerate(SERVICES)
+-            }
+-            # The marks of attack-like parts must fit both services, so they share one seed.
+-            if plans[SERVICES[0]][0].abnormal:
+-                plans = {s: (make(family, 1000 * block, seconds), rates[s]) for s in SERVICES}
+-            before = await lab.attempts(name)
+-            for attempt in range(len(before) + 1, 4):
+-                if any(before.values()):
+-                    break
+-                if (await lab.run(f"{name}-{attempt}", "collection", strategy, plans))["valid"]:
+-                    break
++    async with lab.hold("collect"):  # training waits, and idle minutes between runs are not data
++        for block in range(1, blocks + 1):
++            order = random.Random(f"block-{block}").sample(FAMILIES, len(FAMILIES))
++            for family in order:
++                name = f"collect-{block:03d}-{family}"
++                plans = {
++                    s: (make(family, 1000 * block + i, seconds), rates[s])
++                    for i, s in enumerate(SERVICES)
++                }
++                # The marks of attack-like parts must fit both services, so they share one seed.
++                if plans[SERVICES[0]][0].abnormal:
++                    plans = {s: (make(family, 1000 * block, seconds), rates[s]) for s in SERVICES}
++                before = await lab.attempts(name)
++                for attempt in range(len(before) + 1, 4):
++                    if any(before.values()):
++                        break
++                    if (await lab.run(f"{name}-{attempt}", "collection", strategy, plans))["valid"]:
++                        break
+ 
+ 
+ async def one_by_one(
+@@ -251,6 +260,13 @@ async def run(commands: list[str]) -> None:
+         try:
+             for command in commands:
+                 await COMMANDS[command](lab)
++        except Exception:
++            # Kubernetes keeps only the last log, so the reason is written to the disk too.
++            folder = disk / "crashes"
++            folder.mkdir(exist_ok=True)
++            name = f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}.txt"
++            (folder / name).write_text(traceback.format_exc())
++            raise
+         finally:
+             sessions.cancel()
+             with contextlib.suppress(asyncio.CancelledError):
+diff --git a/experiments/src/experiments/capacity.py b/experiments/src/experiments/capacity.py
+index dceeb4d..3f9da88 100644
+--- a/experiments/src/experiments/capacity.py
++++ b/experiments/src/experiments/capacity.py
+@@ -12,6 +12,7 @@ from .workloads import Plan
+ 
+ log = logging.getLogger("experiments")
+ WARM_UP = 20  # seconds of every step that are not judged
++BUSY = 0.8  # share of the processor limit above which requests queue and their cost is not exact
+ 
+ 
+ def constant(level: float, seconds: int) -> Plan:
+@@ -53,6 +54,9 @@ async def costs(lab: Lab, service: str, rates: dict[str, float], seconds: int =
+         counts, used, time = await _alone(lab, service, action, rate, seconds)
+         known = sum(found.get(name, 0.0) * n for name, n in counts.items() if name != endpoint)
+         idle = await _idle(lab, service) * time * 1000
++        share = used / 1000 / time / (await lab.cluster.workload(service)).cpu_limit
++        if share > BUSY:
++            raise RuntimeError(f"{action}: the pod used {share:.0%} of its limit, lower the rate")
+         if counts.get(endpoint, 0) < 100:
+             raise RuntimeError(f"{action}: only {counts.get(endpoint, 0)} requests were measured")
+         found[endpoint] = max((used - idle - known) / counts[endpoint], 0.05)
+diff --git a/experiments/src/experiments/runner.py b/experiments/src/experiments/runner.py
+index 672bb2a..bcf3747 100644
+--- a/experiments/src/experiments/runner.py
++++ b/experiments/src/experiments/runner.py
+@@ -12,7 +12,7 @@ import random
+ import re
+ import ssl
+ import time
+-from collections.abc import AsyncIterator
++from collections.abc import AsyncIterator, Awaitable, Callable
+ from dataclasses import asdict
+ from datetime import UTC, datetime
+ from pathlib import Path
+@@ -29,15 +29,39 @@ from .workloads import Plan, arrivals
+ log = logging.getLogger("experiments")
+ SERVICES = ("backend-auth", "backend-payments")
+ NAMESPACE = "kavach-pay"
++WAITS = (1, 2, 5, 10, 10, 10)  # seconds between attempts when Kubernetes does not answer
+ LATE_MS = 100  # when our own client is later than this, it was the bottleneck and the run is void
+ 
+ 
++async def patiently[T](call: Callable[[], Awaitable[T]]) -> T:
++    """A busy computer can stop Kubernetes for some seconds. That must not end a campaign of days.
++    Only for calls that may safely be made twice."""
++    for wait in WAITS:
++        try:
++            return await call()
++        except httpx.HTTPStatusError as exc:
++            if exc.response.status_code < 500:
++                raise
++            problem = exc
++        except httpx.TransportError as exc:
++            problem = exc
++        log.warning("Kubernetes did not answer, trying again in %d s: %r", wait, problem)
++        await asyncio.sleep(wait)
++    return await call()
++
++
++class PatientCluster(KubernetesCluster):
++    async def _call(self, method: str, path: str, **options: Any) -> dict:
++        ask = super()._call
++        return await patiently(lambda: ask(method, path, **options))
++
++
+ class Lab:
+     """The cluster, the database of Kavach, and the disk for raw results."""
+ 
+     def __init__(self, pool: asyncpg.Pool, http: httpx.AsyncClient, people: People, disk: Path):
+         self.pool, self.http, self.people, self.disk = pool, http, people, disk
+-        self.cluster = KubernetesCluster(http, NAMESPACE)
++        self.cluster = PatientCluster(http, NAMESPACE)
+ 
+     @staticmethod
+     def kubernetes() -> httpx.AsyncClient:
+@@ -48,8 +72,13 @@ class Lab:
+         path = f"/apis/autoscaling/v2/namespaces/{NAMESPACE}/horizontalpodautoscalers"
+         headers = {"Authorization": f"Bearer {(ACCOUNT / 'token').read_text()}"}
+         url = f"{path}/{name}" if name else path
+-        reply = await self.http.request(method, url, json=body, headers=headers, timeout=10)
+-        if reply.status_code not in (200, 201, 404):
++
++        async def ask() -> httpx.Response:
++            return await self.http.request(method, url, json=body, headers=headers, timeout=10)
++
++        reply = await patiently(ask)
++        # 409: an attempt without an answer had created it after all.
++        if reply.status_code not in (200, 201, 404, 409):
+             raise RuntimeError(f"HPA {method}: {reply.status_code} {reply.text[:300]}")
+         return reply.status_code
+ 
+diff --git a/experiments/tests/test_runner.py b/experiments/tests/test_runner.py
+new file mode 100644
+index 0000000..101eb78
+--- /dev/null
++++ b/experiments/tests/test_runner.py
+@@ -0,0 +1,48 @@
++"""A short stop of Kubernetes must not end a campaign."""
++
++import httpx
++import pytest
++
++from experiments import runner
++
++
++def failing(times: int, problem: Exception):
++    calls = []
++
++    async def call() -> str:
++        calls.append(1)
++        if len(calls) <= times:
++            raise problem
++        return "answer"
++
++    return call, calls
++
++
++def status(code: int) -> httpx.HTTPStatusError:
++    request = httpx.Request("GET", "http://cluster")
++    return httpx.HTTPStatusError("", request=request, response=httpx.Response(code))
++
++
++@pytest.fixture(autouse=True)
++def no_waiting(monkeypatch):
++    monkeypatch.setattr(runner, "WAITS", (0, 0, 0))
++
++
++@pytest.mark.parametrize("problem", [httpx.ReadTimeout(""), httpx.ConnectError(""), status(503)])
++async def test_a_short_stop_is_waited_out(problem):
++    call, calls = failing(3, problem)
++    assert await runner.patiently(call) == "answer"
++    assert len(calls) == 4
++
++
++async def test_a_long_stop_is_reported():
++    call, _ = failing(9, httpx.ReadTimeout(""))
++    with pytest.raises(httpx.ReadTimeout):
++        await runner.patiently(call)
++
++
++async def test_a_refusal_is_not_repeated():
++    call, calls = failing(9, status(403))
++    with pytest.raises(httpx.HTTPStatusError):
++        await runner.patiently(call)
++    assert len(calls) == 1
+diff --git a/infrastructure/kubernetes/kind.yaml b/infrastructure/kubernetes/kind.yaml
+index e549a7d..3d23979 100644
+--- a/infrastructure/kubernetes/kind.yaml
++++ b/infrastructure/kubernetes/kind.yaml
+@@ -4,3 +4,14 @@ nodes:
+   - role: control-plane
+     extraPortMappings:
+       - { containerPort: 30080, hostPort: 8080, listenAddress: 127.0.0.1 }  # website
++    # One node has nobody to compete with. Without this, a pause of seconds restarts the part of
++    # Kubernetes that runs the HPA, which then does nothing for about half a minute.
++    kubeadmConfigPatches:
++      - |
++        kind: ClusterConfiguration
++        controllerManager:
++          extraArgs:
++            - { name: leader-elect, value: "false" }
++        scheduler:
++          extraArgs:
++            - { name: leader-elect, value: "false" }

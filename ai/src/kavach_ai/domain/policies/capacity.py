@@ -40,8 +40,8 @@ def highest_safe(levels: Sequence[Level], objective: Objective) -> float:
 
 def safe_capacity(repeats: Sequence[float]) -> float:
     """The middle of the repeated measurements, with a margin."""
-    if not repeats or min(repeats) <= 0:
-        raise ValueError("every repeat needs at least one rate that kept the objective")
+    if not repeats or median(repeats) <= 0:
+        raise ValueError("most repeats need at least one rate that kept the objective")
     return CAREFUL * median(repeats)
 
 

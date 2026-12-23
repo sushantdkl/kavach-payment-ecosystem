@@ -49,8 +49,9 @@ def test_capacity_is_the_last_rate_before_the_first_failure():
     assert not goal.holds(Level(50, 40, 50, 0))  # answered too few
     assert not goal.holds(Level(50, 50, 50, 0.02))
     assert capacity.safe_capacity([50, 60, 40]) == 40
+    assert capacity.safe_capacity([0, 50, 60]) == 40  # a bad repeat counts, it is not measured anew
     with pytest.raises(ValueError, match="repeat"):
-        capacity.safe_capacity([50, 0])
+        capacity.safe_capacity([0, 0, 50])
 
 
 def test_expensive_requests_weigh_more():

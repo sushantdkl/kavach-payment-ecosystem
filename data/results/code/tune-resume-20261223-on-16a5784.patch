@@ -1,0 +1,1799 @@
+diff --git a/.env.example b/.env.example
+index 37f48e2..ef362a5 100644
+--- a/.env.example
++++ b/.env.example
+@@ -1,5 +1,2 @@
+ # For docker-compose.yml. Copy to .env, which git ignores.
+ POSTGRES_PASSWORD=
+-# Only for the optional pgAdmin: docker compose --profile tools up -d
+-PGADMIN_EMAIL=
+-PGADMIN_PASSWORD=
+diff --git a/ai/src/kavach_ai/application/dataset.py b/ai/src/kavach_ai/application/dataset.py
+index f7fcc83..eefb4b2 100644
+--- a/ai/src/kavach_ai/application/dataset.py
++++ b/ai/src/kavach_ai/application/dataset.py
+@@ -51,9 +51,14 @@ def split(records: Sequence[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+     return parts
+ 
+ 
+-def missing_families(parts: dict[str, list[dict[str, Any]]]) -> dict[str, list[str]]:
+-    """Families absent from a part. A model cannot be judged on what it never met."""
+-    found = {name: {r["family"] for r in records} for name, records in parts.items()}
++def missing_families(made: dict[str, list[Example]]) -> dict[str, list[str]]:
++    """Families absent from a part. A model cannot be judged on what it never met.
++
++    Counted on examples, not on windows: a stretch too short to give one example neither teaches
++    nor judges anything, so it cannot make its family "missing" elsewhere. Fifty seconds of
++    preparation traffic once made every model of a 16-hour collection "lack" a family.
++    """
++    found = {name: {e.family for e in examples} for name, examples in made.items()}
+     everything = set().union(*found.values())
+     return {name: sorted(everything - families) for name, families in found.items()}
+ 
+diff --git a/ai/src/kavach_ai/application/use_cases/control.py b/ai/src/kavach_ai/application/use_cases/control.py
+index cdcfc45..62f5d00 100644
+--- a/ai/src/kavach_ai/application/use_cases/control.py
++++ b/ai/src/kavach_ai/application/use_cases/control.py
+@@ -85,7 +85,7 @@ class Controller:
+         self.distrusted = 0
+         self.wanted: int | None = None
+         self.change: Change | None = None
+-        self.last_decision: int | None = None
++        self.applied: tuple[int, int] | None = None  # the last decision carried out: id, pods
+         self.read_at: datetime | None = None  # the last successful reading
+         self.read_clock = 0.0
+         self.status: dict[str, float] = {}
+@@ -321,9 +321,9 @@ class Controller:
+             "predicted": predicted,
+             "p95_ms": window.latency.percentiles[95] if window.latency else None,
+         }
+-        self.last_decision = await self._record(
+-            now, settings, situation, shown, predicted, inputs, result
+-        )
++        recorded = await self._record(now, settings, situation, shown, predicted, inputs, result)
++        if result == "applied":
++            self.applied = (recorded, decision.replicas)
+         self.status = {
+             "demand": window.load,
+             "wanted": workload.wanted,
+@@ -369,8 +369,12 @@ class Controller:
+             if self.change:
+                 await self._finish(now, workload, "superseded")
+             known = {p.name for p in workload.pods if p.created_at < now - 1.5 * STEP}
++            # Only a change Kavach made names its decision. One made by the HPA or a person does
++            # not, even if a SHADOW decision had asked for the same.
++            ours = self.applied[0] if self.applied and self.applied[1] == workload.wanted else None
++            self.applied = None
+             id_ = await self.store.add_scaling(
+-                self.service, self.last_decision, now, self.wanted, workload.wanted
++                self.service, ours, now, self.wanted, workload.wanted
+             )
+             self.change, self.since_change = Change(id_, now, known, workload.wanted), 0
+         self.wanted = workload.wanted
+diff --git a/ai/src/kavach_ai/application/use_cases/train.py b/ai/src/kavach_ai/application/use_cases/train.py
+index 35cb9f5..9a00937 100644
+--- a/ai/src/kavach_ai/application/use_cases/train.py
++++ b/ai/src/kavach_ai/application/use_cases/train.py
+@@ -116,8 +116,8 @@ def usable(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+ 
+ async def train_forecast(store: Store, learn: Learning, service: str, horizon: int) -> dict:
+     parts = split(usable(await store.training_windows(service)))
+-    missing = missing_families(parts)
+     made = {name: examples(records, horizon) for name, records in parts.items()}
++    missing = missing_families(made)
+     counts = {name: len(found) for name, found in made.items()}
+     if min(counts.values(), default=0) < FEWEST_EXAMPLES:
+         raise NotEnough(f"examples: {counts}, at least {FEWEST_EXAMPLES} are needed in each part")
+diff --git a/ai/src/kavach_ai/domain/policies/capacity.py b/ai/src/kavach_ai/domain/policies/capacity.py
+index 7cc9f09..ea6e7ec 100644
+--- a/ai/src/kavach_ai/domain/policies/capacity.py
++++ b/ai/src/kavach_ai/domain/policies/capacity.py
+@@ -40,8 +40,8 @@ def highest_safe(levels: Sequence[Level], objective: Objective) -> float:
+ 
+ def safe_capacity(repeats: Sequence[float]) -> float:
+     """The middle of the repeated measurements, with a margin."""
+-    if not repeats or min(repeats) <= 0:
+-        raise ValueError("every repeat needs at least one rate that kept the objective")
++    if not repeats or median(repeats) <= 0:
++        raise ValueError("most repeats need at least one rate that kept the objective")
+     return CAREFUL * median(repeats)
+ 
+ 
+diff --git a/ai/src/kavach_ai/infrastructure/persistence/reports.py b/ai/src/kavach_ai/infrastructure/persistence/reports.py
+index 965fca6..4cbac27 100644
+--- a/ai/src/kavach_ai/infrastructure/persistence/reports.py
++++ b/ai/src/kavach_ai/infrastructure/persistence/reports.py
+@@ -1,9 +1,13 @@
+ """What people may read about Kavach, for the dashboard."""
+ 
++from datetime import UTC, datetime
+ from typing import Any
+ 
+ import asyncpg
+ 
++from ...domain.policies import learning
++from .store import TRAINABLE
++
+ 
+ class Reports:
+     def __init__(self, pool: asyncpg.Pool) -> None:
+@@ -34,24 +38,36 @@ class Reports:
+ 
+     async def telemetry(self, service: str, minutes: int) -> dict:
+         """At most about 360 points. A point that joins several windows shows the mean demand and
+-        the worst percentile among them: percentiles cannot be averaged."""
++        the worst percentile among them: percentiles cannot be averaged.
++
++        Request figures come only from complete windows. In an incomplete one a pod was not read,
++        or its counts cover more than the window, so the chart shows a gap instead of a number
++        known to be wrong. `planned` marks scripted demand; a pause is not."""
+         step = max(5, minutes * 60 // 360)
+         points = await self._all(
+-            """SELECT date_bin(make_interval(secs => $3), ended_at, 'epoch') AS at,
+-                   avg(load)::float8 AS demand, avg(arrivals / seconds)::float8 AS rate,
+-                   sum(completed) AS completed, sum(refused) AS refused, sum(failed) AS failed,
+-                   avg((latency->>'average')::float8)::float8 AS average_ms,
+-                   max((latency->'percentiles'->>'50')::float8) AS p50_ms,
+-                   max((latency->'percentiles'->>'95')::float8) AS p95_ms,
+-                   max((latency->'percentiles'->>'99')::float8) AS p99_ms,
++            """WITH w AS (
++                   SELECT w.*, w.lost = 0 AND w.unread = 0 AS whole,
++                          r.family IS DISTINCT FROM 'pause' AND w.run_id IS NOT NULL AS planned
++                   FROM kavach.windows w LEFT JOIN kavach.runs r ON r.id = w.run_id
++                   WHERE w.service = $1 AND w.ended_at > now() - make_interval(mins => $2))
++               SELECT date_bin(make_interval(secs => $3), ended_at, 'epoch') AS at,
++                   avg(load) FILTER (WHERE whole)::float8 AS demand,
++                   avg(arrivals / seconds) FILTER (WHERE whole)::float8 AS rate,
++                   avg(completed / seconds) FILTER (WHERE whole)::float8 AS completed_rate,
++                   sum(completed) FILTER (WHERE whole) AS completed,
++                   sum(refused) FILTER (WHERE whole) AS refused,
++                   sum(failed) FILTER (WHERE whole) AS failed,
++                   avg((latency->>'average')::float8) FILTER (WHERE whole)::float8 AS average_ms,
++                   max((latency->'percentiles'->>'50')::float8) FILTER (WHERE whole) AS p50_ms,
++                   max((latency->'percentiles'->>'95')::float8) FILTER (WHERE whole) AS p95_ms,
++                   max((latency->'percentiles'->>'99')::float8) FILTER (WHERE whole) AS p99_ms,
+                    min(ready) AS ready, max(wanted) AS wanted, max(starting) AS starting,
+                    avg(cpu)::float8 AS cpu, max(throttled)::float8 AS throttled,
+                    max(memory)::float8 AS memory, max(db_wait_ms)::float8 AS db_wait_ms,
+                    max(anomaly)::float8 AS anomaly, bool_or(unusual) AS unusual,
+-                   (array_agg(shape ORDER BY ended_at DESC))[1] AS shape, max(run_id) AS run_id
+-               FROM kavach.windows
+-               WHERE service = $1 AND ended_at > now() - make_interval(mins => $2)
+-               GROUP BY 1 ORDER BY 1""",
++                   (array_agg(shape ORDER BY ended_at DESC))[1] AS shape, max(run_id) AS run_id,
++                   bool_or(planned) AS planned, count(*) FILTER (WHERE NOT whole) AS incomplete
++               FROM w GROUP BY 1 ORDER BY 1""",
+             service,
+             minutes,
+             float(step),
+@@ -94,10 +110,13 @@ class Reports:
+         )
+ 
+     async def changes(self, service: str, limit: int) -> list[dict]:
+-        """Decisions that wanted another number of pods, with what happened."""
++        """Decisions that wanted another number of pods, with what happened. Only an applied
++        decision has an outcome: before 22 December a change by the HPA was linked to the SHADOW
++        decision just before it."""
+         return await self._all(
+             """SELECT d.*, s.settled_at, s.outcome, s.pods
+-               FROM kavach.decisions d LEFT JOIN kavach.scalings s ON s.decision_id = d.id
++               FROM kavach.decisions d
++               LEFT JOIN kavach.scalings s ON s.decision_id = d.id AND d.result = 'applied'
+                WHERE d.service = $1 AND d.replicas <> d.wanted ORDER BY d.id DESC LIMIT $2""",
+             service,
+             limit,
+@@ -127,6 +146,74 @@ class Reports:
+             limit,
+         )
+ 
++    async def training_status(self, service: str) -> dict:
++        """What the trainer will do next and why, by the rule it uses itself (bootstrap/trainer.py).
++
++        Read from the database only: if the trainer is down, this says what it would do.
++        """
++        row = await self.pool.fetchrow(
++            f"""WITH last AS (
++                   SELECT max(finished_at) AS at FROM kavach.trainings
++                   WHERE service = $1 AND outcome <> 'failed')
++               SELECT last.at AS last, live.checked, live.error AS live,
++                 (SELECT to_jsonb(t) FROM (SELECT id, trigger, asked_by, asked_at, started_at
++                      FROM kavach.trainings WHERE service = $1 AND finished_at IS NULL) t) AS open,
++                 (SELECT to_jsonb(r) FROM (SELECT name, purpose, family, started_at
++                      FROM kavach.runs WHERE finished_at IS NULL AND purpose <> 'collection'
++                      ORDER BY started_at DESC LIMIT 1) r) AS held_by,
++                 (SELECT to_jsonb(r) FROM (SELECT name, family, started_at
++                      FROM kavach.runs WHERE finished_at IS NULL AND purpose = 'collection'
++                      ORDER BY started_at DESC LIMIT 1) r) AS collecting,
++                 (SELECT count(*) FROM kavach.windows w LEFT JOIN kavach.runs r ON r.id = w.run_id
++                  WHERE w.service = $1 AND {TRAINABLE}
++                    AND (last.at IS NULL OR w.ended_at > last.at)) AS new,
++                 (SELECT (settings->>'promised_mae')::float8 FROM kavach.models
++                  WHERE service = $1 AND kind = 'forecast' AND state = 'champion') AS promised
++               FROM last CROSS JOIN LATERAL (
++                   SELECT count(*) AS checked, avg(abs(f.actual - f.predicted))::float8 AS error
++                   FROM kavach.forecasts f JOIN kavach.models m ON m.id = f.model_id
++                   WHERE f.service = $1 AND m.state = 'champion' AND f.actual IS NOT NULL
++                     AND f.made_at > now() - interval '30 minutes') live""",  # noqa: S608
++            service,
++        )
++        hours = None
++        if row["last"]:
++            hours = (datetime.now(UTC) - row["last"]).total_seconds() / 3600
++        live = row["live"] if row["checked"] >= learning.CHECKED else None
++        due = learning.reason_to_train(row["new"], hours, live, row["promised"])
++        found = row["open"]
++        if found and found["started_at"]:
++            state = "training"
++        elif row["held_by"]:
++            state = "waiting_for_measurement"  # the trainer does nothing while anything is measured
++        elif found:
++            state = "asked"
++        elif due:
++            state = "due"
++        elif row["new"] < learning.FEWEST:
++            state = "not_enough_data"
++        else:
++            state = "up_to_date"
++        return {
++            "state": state,
++            "next": due,
++            "held_by": row["held_by"],
++            "collecting": row["collecting"],
++            "open": found,
++            "last": row["last"],
++            "hours_since": hours,
++            "new_windows": row["new"],
++            "live_error": live,
++            "promised_error": row["promised"],
++            "rule": {
++                "fewest": learning.FEWEST,
++                "enough_new": learning.ENOUGH_NEW,
++                "every_hours": learning.EVERY_HOURS,
++                "degraded": learning.DEGRADED,
++                "checked": learning.CHECKED,
++            },
++        }
++
+     async def runs(self, purpose: str | None, limit: int) -> list[dict]:
+         return await self._all(
+             """SELECT * FROM kavach.runs
+diff --git a/ai/src/kavach_ai/infrastructure/persistence/store.py b/ai/src/kavach_ai/infrastructure/persistence/store.py
+index bf7c680..03e91d6 100644
+--- a/ai/src/kavach_ai/infrastructure/persistence/store.py
++++ b/ai/src/kavach_ai/infrastructure/persistence/store.py
+@@ -17,6 +17,11 @@ WINDOW = """service, ended_at, seconds, arrivals, completed, refused, failed, lo
+     endpoints, ready, starting, wanted, cpu, throttled, memory, db_wait_ms, lost, unread"""
+ MODEL = """id, service, kind, algorithm, schema_version, horizon, trained_to, settings, metrics,
+     file, sha256"""
++# Windows that may teach a model: complete, with a pod ready, and from a valid collection run or
++# from ordinary operation in which something arrived. An idle window outside every run holds no
++# demand; counting it would retrain on silence. Needs `windows w LEFT JOIN runs r`.
++TRAINABLE = """w.lost = 0 AND w.unread = 0 AND w.ready > 0
++    AND ((w.run_id IS NULL AND w.arrivals > 0) OR (r.purpose = 'collection' AND r.valid))"""
+ 
+ 
+ async def _prepare(conn: asyncpg.Connection) -> None:
+@@ -116,8 +121,7 @@ class Store:
+             f"""SELECT {WINDOW.replace("service", "w.service")}, w.run_id, w.unusual, r.family,
+                     r.started_at, r.plan->'abnormal' AS abnormal
+                 FROM kavach.windows w LEFT JOIN kavach.runs r ON r.id = w.run_id
+-                WHERE w.service = $1 AND w.lost = 0 AND w.unread = 0 AND w.ready > 0
+-                  AND (w.run_id IS NULL OR (r.purpose = 'collection' AND r.valid))
++                WHERE w.service = $1 AND {TRAINABLE}
+                 ORDER BY w.ended_at""",  # noqa: S608
+             service,
+         )
+@@ -313,10 +317,9 @@ class Store:
+ 
+     async def new_windows(self, service: str, since: datetime | None) -> int:
+         return await self.pool.fetchval(
+-            """SELECT count(*) FROM kavach.windows w LEFT JOIN kavach.runs r ON r.id = w.run_id
+-               WHERE w.service = $1 AND w.lost = 0 AND w.unread = 0 AND w.ready > 0
+-                 AND ($2::timestamptz IS NULL OR w.ended_at > $2)
+-                 AND (w.run_id IS NULL OR (r.purpose = 'collection' AND r.valid))""",
++            f"""SELECT count(*) FROM kavach.windows w LEFT JOIN kavach.runs r ON r.id = w.run_id
++                WHERE w.service = $1 AND {TRAINABLE}
++                  AND ($2::timestamptz IS NULL OR w.ended_at > $2)""",  # noqa: S608
+             service,
+             since,
+         )
+diff --git a/ai/src/kavach_ai/infrastructure/telemetry/pods.py b/ai/src/kavach_ai/infrastructure/telemetry/pods.py
+index c5db73e..fb4754e 100644
+--- a/ai/src/kavach_ai/infrastructure/telemetry/pods.py
++++ b/ai/src/kavach_ai/infrastructure/telemetry/pods.py
+@@ -19,8 +19,16 @@ class PodTelemetry:
+         self._http, self._prometheus, self._namespace = http, prometheus_url, namespace
+         self._seen: dict[str, dict] = {}  # pod name -> last position
+         self._missed: set[str] = set()  # pods that did not answer last time
++        # Pods that were running before we first read their service. Their counters hold their
++        # past, not the current window, until we know where they stand. A pod started later is
++        # new: everything it has served counts.
++        self._older: set[str] = set()
++        self._started: set[str] = set()  # services read at least once
+ 
+     async def read(self, service: str, pods: tuple[Pod, ...]) -> tuple[list[PodReading], int]:
++        if service not in self._started:
++            self._started.add(service)
++            self._older |= {p.name for p in pods}
+         asked = [p for p in pods if p.address and (p.ready or p.name in self._seen)]
+         answers = await asyncio.gather(*(self._one(p) for p in asked), return_exceptions=True)
+         readings = []
+@@ -37,6 +45,7 @@ class PodTelemetry:
+         names = {p.name for p in pods}
+         for name in [n for n in self._seen if n.startswith(f"{service}-") and n not in names]:
+             del self._seen[name]
++        self._older -= {n for n in self._older if n.startswith(f"{service}-") and n not in names}
+         return readings, unread
+ 
+     async def _one(self, pod: Pod) -> PodReading:
+@@ -73,6 +82,12 @@ class PodTelemetry:
+             "arrivals": body["arrivals"],
+             "cpu_ms": body["cpu_ms"],
+         }
++        if before is None and pod.name in self._older:
++            # First contact with a pod that ran before us: now we know where it stands. Its share
++            # of this window is unknown, so the window is marked incomplete instead of being
++            # given hours of past requests (once 108,451 of them, read as 20,000 per second).
++            self._older.discard(pod.name)
++            return PodReading(pod.name, {}, [], 0, 0, 0, lost=1)
+         return PodReading(
+             pod=pod.name,
+             endpoints={
+diff --git a/ai/src/kavach_ai/presentation/api.py b/ai/src/kavach_ai/presentation/api.py
+index 79b6800..db5eaf2 100644
+--- a/ai/src/kavach_ai/presentation/api.py
++++ b/ai/src/kavach_ai/presentation/api.py
+@@ -112,6 +112,10 @@ def create_api(
+     async def trainings(service: Service, limit: Limit = 20) -> list[dict]:
+         return await reports.trainings(service, limit)
+ 
++    @app.get("/v1/services/{service}/training-status", **guarded)
++    async def training_status(service: Service) -> dict:
++        return await reports.training_status(service)
++
+     @app.get("/v1/runs", **guarded)
+     async def runs(purpose: str | None = None, limit: ManyRuns = 100) -> list[dict]:
+         return await reports.runs(purpose, limit)
+diff --git a/ai/tests/test_api.py b/ai/tests/test_api.py
+index 9357332..14c4b32 100644
+--- a/ai/tests/test_api.py
++++ b/ai/tests/test_api.py
+@@ -10,7 +10,15 @@ from kavach_ai.infrastructure.persistence.reports import Reports
+ from kavach_ai.presentation.api import create_api
+ 
+ TOKEN = "a token for tests only, long enough"
+-READS = ("telemetry", "forecasts", "decisions", "decisions?changes=true", "scalings", "models")
++READS = (
++    "telemetry",
++    "forecasts",
++    "decisions",
++    "decisions?changes=true",
++    "scalings",
++    "models",
++    "training-status",
++)
+ 
+ 
+ @pytest.fixture
+@@ -40,6 +48,9 @@ async def test_empty_reports_are_empty_not_invented(api):
+     for path in READS:
+         assert (await api.get(f"/v1/services/pay/{path}")).status_code == 200, path
+     assert (await api.get("/v1/services/pay/telemetry")).json()["points"] == []
++    status = (await api.get("/v1/services/pay/training-status")).json()
++    assert (status["state"], status["new_windows"], status["last"]) == ("not_enough_data", 0, None)
++    assert status["rule"]["fewest"] == 720
+     assert (await api.get("/v1/services/other/models")).status_code == 404
+     assert (await api.get("/v1/runs")).json() == (await api.get("/v1/events")).json() == []
+ 
+diff --git a/ai/tests/test_control.py b/ai/tests/test_control.py
+index 7413ccb..7a69c0d 100644
+--- a/ai/tests/test_control.py
++++ b/ai/tests/test_control.py
+@@ -10,6 +10,7 @@ from kavach_ai.application.ports import Pod, PodReading, Resources, Workload
+ from kavach_ai.application.use_cases.control import Budget, Controller
+ from kavach_ai.domain import features
+ from kavach_ai.infrastructure.kubernetes.client import cores, read_pod
++from kavach_ai.infrastructure.persistence.reports import Reports
+ from kavach_ai.infrastructure.telemetry.pods import PodTelemetry
+ 
+ T0 = datetime(2026, 12, 15, 9, tzinfo=UTC)
+@@ -98,6 +99,12 @@ async def test_shadow_decides_but_changes_nothing(db, store, capacity):
+         ("scale_up_reactive", 4, "not_applied")
+     }
+     assert rows[0]["reasons"] == ["no_trusted_forecast", "demand"]
++    world.wanted = 4  # the HPA does what Kavach only recommended
++    world._pods()
++    await world.run(3)
++    change = await db.fetchrow("SELECT * FROM kavach.scalings")
++    assert (change["before"], change["after"], change["decision_id"]) == (1, 4, None)
++    assert all(c["outcome"] is None for c in await Reports(store.pool).changes("pay", 10))
+ 
+ 
+ async def test_off_only_measures(db, store, capacity):
+@@ -299,6 +306,7 @@ async def test_every_request_of_a_pod_is_counted_once():
+                 (r.durations_ms, r.endpoints, r.lost, unread) if r else (None, None, None, unread)
+             )
+ 
++        await telemetry.read("pay", ())  # reading began before the pod started
+         pod.add(1, 2, 3, 4, 5)  # two pages
+         assert await read() == ([1, 2, 3, 4, 5], {"GET /x": 5}, 0, 0)
+         assert await read() == ([], {}, 0, 0)
+@@ -314,6 +322,37 @@ async def test_every_request_of_a_pod_is_counted_once():
+         assert telemetry._seen == {}
+ 
+ 
++async def test_the_past_of_a_pod_that_ran_before_reading_began_is_not_demand():
++    # On 22 Dec the controller restarted while a payments pod was serving. Its first read failed,
++    # and the next counted all 108,451 requests the pod had ever served as one window's.
++    old, later = FakePod(), FakePod()
++    pods = {"10.0.0.9": old, "10.0.0.8": later}
++    transport = httpx.MockTransport(lambda request: pods[request.url.host].answer(request))
++    async with httpx.AsyncClient(transport=transport) as http:
++        telemetry = PodTelemetry(http, "http://prometheus", "ns")
++        first = Pod("pay-1", "10.0.0.9", True, T0, T0)
++        second = Pod("pay-2", "10.0.0.8", True, T0, T0)
++
++        async def read(*place):
++            readings, unread = await telemetry.read("pay", place)
++            return {r.pod: (r.durations_ms, r.endpoints, r.lost) for r in readings}, unread
++
++        old.add(*range(1, 11))  # served before the controller started
++        old.up = False
++        assert await read(first) == ({}, 1)
++        old.up = True
++        # Now we know where it stands, but not what it served in this window: incomplete.
++        assert await read(first) == ({"pay-1": ([], {}, 1)}, 0)
++        old.add(11, 12)
++        later.add(5, 6, 7)  # a pod that started after us: everything it served counts
++        assert await read(first, second) == (
++            {"pay-1": ([11, 12], {"GET /x": 2}, 0), "pay-2": ([5, 6, 7], {"GET /x": 3}, 0)},
++            0,
++        )
++        await read()
++        assert telemetry._seen == {} and telemetry._older == set()
++
++
+ def test_reading_kubernetes_answers():
+     assert cores("250m") == 0.25 and cores("2") == 2
+     item = {
+diff --git a/ai/tests/test_learning.py b/ai/tests/test_learning.py
+index 508527d..0043a13 100644
+--- a/ai/tests/test_learning.py
++++ b/ai/tests/test_learning.py
+@@ -13,6 +13,7 @@ from kavach_ai.bootstrap import trainer
+ from kavach_ai.domain import unusual
+ from kavach_ai.domain.entities import Window
+ from kavach_ai.infrastructure.forecasting.learners import Learners
++from kavach_ai.infrastructure.persistence.reports import Reports
+ 
+ T0 = datetime(2026, 12, 1, tzinfo=UTC)
+ CHOICES = {
+@@ -81,9 +82,28 @@ def test_examples_never_cross_a_gap():
+     assert all(e.actual == e.now + 3 for e in made)
+ 
+ 
++def made_from(records, horizon=3):
++    parts = dataset.split(records)
++    return {name: dataset.examples(found, horizon) for name, found in parts.items()}
++
++
+ def test_missing_families_are_named():
+-    records = [record(3600 * n, n + 1, family="a" if n < 18 else "b") for n in range(20)]
+-    assert dataset.missing_families(dataset.split(records))["train"] == ["b"]
++    records = [
++        record(3600 * n + 5 * i, n + 1, family="a" if n < 18 else "b")
++        for n in range(20)
++        for i in range(45)
++    ]
++    missing = dataset.missing_families(made_from(records))
++    assert missing == {"train": ["b"], "validate": ["b"], "test": []}
++
++
++def test_a_stretch_too_short_for_one_example_does_not_veto_a_model():
++    """Ten windows of preparation traffic, without a run, once made every model "lack" them."""
++    short = [record(5 * i, family="organic") for i in range(10)]
++    runs = [record(3600 * (n + 1) + 5 * i, n + 1) for n in range(20) for i in range(45)]
++    assert "organic" in {r["family"] for r in dataset.split(short + runs)["train"]}
++    missing = dataset.missing_families(made_from(short + runs))
++    assert missing == {"train": [], "validate": [], "test": []}
+ 
+ 
+ def test_models_survive_being_stored():
+@@ -147,6 +167,34 @@ async def test_comparison_and_invalid_runs_never_train(db, store):
+     }
+ 
+ 
++async def test_idle_time_outside_runs_is_not_demand(db, store):
++    for i in range(30):
++        arrivals = 3 if i % 2 else 0  # someone clicks now and then; between, nothing arrives
++        at = T0 + timedelta(seconds=5 * (i + 1))
++        mix = {"GET /a": arrivals}
++        w = Window("pay", at, 5, arrivals, arrivals, 0, 0, arrivals, endpoints=mix, ready=1)
++        await store.add_window(w, "steady", None, False, None)
++    assert len(await store.training_windows("pay")) == 15
++    assert await store.new_windows("pay", None) == 15
++    assert (await Reports(store.pool).training_status("pay"))["new_windows"] == 15
++
++
++async def test_charts_leave_out_counts_known_to_be_wrong(db, store):
++    pause = await store.pool.fetchval(
++        """INSERT INTO kavach.runs (name, purpose, family, strategy, plan)
++           VALUES ('pause', 'comparison', 'pause', '-', '{}') RETURNING id"""
++    )
++    now = datetime.now(UTC)
++    for i, (arrivals, lost) in enumerate([(10, 0), (108_451, 88_452), (12, 0)]):
++        at = now - timedelta(seconds=15 - 5 * i)
++        w = Window("pay", at, 5, arrivals, arrivals, 0, 0, arrivals / 5, ready=1, lost=lost)
++        await store.add_window(w, "steady", None, False, pause if i else None)
++    points = (await Reports(store.pool).telemetry("pay", 15))["points"]
++    assert [p["demand"] for p in points] == [2.0, None, 2.4]
++    assert [p["incomplete"] for p in points] == [0, 1, 0]
++    assert not any(p["planned"] for p in points)  # outside a run, or in a pause
++
++
+ async def test_detector_finds_planned_unusual_windows(db, store):
+     await fill(store, family=lambda n: "mixed" if n % 2 else "calm", bad=("mixed",))
+     found = await train.train_detector(store, Quick(), "pay")
+@@ -176,21 +224,30 @@ def test_mix_distance_and_robust_distance():
+ 
+ 
+ async def test_training_runs_by_itself_and_waits_for_measurements(db, store):
++    status = Reports(store.pool).training_status
++    assert (await status("pay"))["state"] == "not_enough_data"
+     await fill(store)
+     await db.execute(
+         """INSERT INTO kavach.runs (name, purpose, family, strategy, plan)
+            VALUES ('compare', 'comparison', 'spike', 'hpa', '{}')"""
+     )
++    waiting = await status("pay")
++    assert (waiting["state"], waiting["next"]) == ("waiting_for_measurement", "first_model")
++    assert waiting["held_by"]["name"] == "compare" and waiting["new_windows"] == 12 * 180
+     await trainer.check(store, Quick(), "pay", 3)
+     assert await db.fetchval("SELECT count(*) FROM kavach.trainings") == 0
+     await db.execute("UPDATE kavach.runs SET finished_at = now() WHERE name = 'compare'")
++    assert (await status("pay"))["state"] == "due"
+     await trainer.check(store, Quick(), "pay", 3)
+     done = await db.fetchrow("SELECT * FROM kavach.trainings")
+     assert (done["trigger"], done["outcome"]) == ("first_model", "promoted")
+     assert json.loads(done["detail"])["forecast"]["algorithm"] in CHOICES
++    after = await status("pay")
++    assert (after["state"], after["new_windows"], after["next"]) == ("not_enough_data", 0, None)
+     await trainer.check(store, Quick(), "pay", 3)  # nothing new since then
+     assert await db.fetchval("SELECT count(*) FROM kavach.trainings") == 1
+     assert await store.ask_training("pay", "operator", "staff-1")
++    assert (await status("pay"))["state"] == "asked"
+     assert await store.ask_training("pay", "operator", "staff-1") is None  # one at a time
+ 
+ 
+diff --git a/ai/tests/test_policies.py b/ai/tests/test_policies.py
+index 06f10d8..91465d6 100644
+--- a/ai/tests/test_policies.py
++++ b/ai/tests/test_policies.py
+@@ -49,8 +49,9 @@ def test_capacity_is_the_last_rate_before_the_first_failure():
+     assert not goal.holds(Level(50, 40, 50, 0))  # answered too few
+     assert not goal.holds(Level(50, 50, 50, 0.02))
+     assert capacity.safe_capacity([50, 60, 40]) == 40
++    assert capacity.safe_capacity([0, 50, 60]) == 40  # a bad repeat counts, it is not measured anew
+     with pytest.raises(ValueError, match="repeat"):
+-        capacity.safe_capacity([50, 0])
++        capacity.safe_capacity([0, 0, 50])
+ 
+ 
+ def test_expensive_requests_weigh_more():
+diff --git a/backend/src/kavach_pay/infrastructure/database/queries.py b/backend/src/kavach_pay/infrastructure/database/queries.py
+index cfcbd64..4ac2add 100644
+--- a/backend/src/kavach_pay/infrastructure/database/queries.py
++++ b/backend/src/kavach_pay/infrastructure/database/queries.py
+@@ -9,12 +9,14 @@ from .connection import Database
+ # Expiry is a fact about time, so it is worked out when read (domain/payments.py).
+ STATE = "CASE WHEN p.state = 'created' AND p.expires_at <= now() THEN 'expired' ELSE p.state END"
+ 
++# The wallet is found first, so PostgreSQL reads only its entries (`entries_by_account`). Joined
++# instead, it walked the whole ledger backwards looking for the newest entries of a wallet that had
++# few or none: 1.7 s at 514,000 entries, and a page that did not load under load.
+ MOVEMENT = """
+     SELECT e.id AS position, t.id, t.kind, e.amount, e.balance_after, t.note, t.created_at,
+            coalesce(m.name, other.full_name, 'Sandbox funding') AS counterparty,
+            p.reference AS payment_reference
+-    FROM pay.ledger_accounts mine
+-    JOIN pay.entries e ON e.account_id = mine.id
++    FROM pay.entries e
+     JOIN pay.transactions t ON t.id = e.transaction_id
+     JOIN pay.entries oe ON oe.transaction_id = t.id AND oe.id <> e.id
+     JOIN pay.ledger_accounts oa ON oa.id = oe.account_id
+@@ -23,7 +25,7 @@ MOVEMENT = """
+     LEFT JOIN pay.refunds r ON t.kind = 'refund' AND r.id = t.reference_id
+     LEFT JOIN pay.payments p
+       ON p.id = CASE t.kind WHEN 'payment' THEN t.reference_id ELSE r.payment_id END
+-    WHERE mine.account_id = $1"""
++    WHERE e.account_id = (SELECT id FROM pay.ledger_accounts WHERE account_id = $1)"""
+ 
+ PAYMENT = f"""
+     SELECT p.reference, p.amount, p.refunded, p.description, p.order_ref, {STATE} AS state,
+diff --git a/docker-compose.yml b/docker-compose.yml
+index bb60585..c499dac 100644
+--- a/docker-compose.yml
++++ b/docker-compose.yml
+@@ -1,11 +1,11 @@
+ # The database for local development. `npm run dev` starts the programs themselves, and
+ # `npm run cluster:up` runs the complete system in Kubernetes with its own PostgreSQL.
+ #
+-#   docker compose up -d                        PostgreSQL only: all that the system needs
+-#   docker compose --profile tools up -d        the same, plus pgAdmin at http://localhost:5050
++#   docker compose up -d                        PostgreSQL: all that the system needs
++#   docker compose exec postgres psql -U kavach_owner kavach_pay_db     look inside
+ #   docker compose stop                         stop; the data stays in the volume
+ #
+-# `docker compose down -v` would delete the data.
++# `docker compose down -v` would delete the data. pgAdmin was removed on 22 December 2026 (ADR 0010).
+ name: kavach-dev
+ 
+ services:
+@@ -23,16 +23,5 @@ services:
+       start_period: 30s
+     restart: unless-stopped
+ 
+-  # Optional. Nothing depends on it.
+-  pgadmin:
+-    profiles: [tools]
+-    image: dpage/pgadmin4:9.8
+-    environment:
+-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-owner@sandbox.example.com}
+-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-} # pgAdmin refuses to start while this is empty
+-    ports: ["127.0.0.1:5050:80"]
+-    volumes: ["pgadmin:/var/lib/pgadmin"]
+-
+ volumes:
+   postgres:
+-  pgadmin:
+diff --git a/experiments/src/experiments/__main__.py b/experiments/src/experiments/__main__.py
+index 9ba5d71..14d7035 100644
+--- a/experiments/src/experiments/__main__.py
++++ b/experiments/src/experiments/__main__.py
+@@ -11,6 +11,7 @@ study        forecasting, headroom and retraining compared on the collected tele
+ tune         finds the best target for the HPA, on plans that are not used again
+ compare      static pods, the tuned HPA and Kavach on the same plans, in random order
+ components   Kavach with every kind of headroom, on two of those plans
++demo         Kavach in ACTIVE mode on one service for one plan: a check that it really scales
+ 
+ Settings are read from the environment: DATABASE_URL, DISK, and for each command see below.
+ """
+@@ -22,7 +23,9 @@ import os
+ import random
+ import signal
+ import sys
++import traceback
+ from collections.abc import Sequence
++from datetime import UTC, datetime
+ from pathlib import Path
+ 
+ from kavach_ai.infrastructure import logs
+@@ -76,15 +79,21 @@ async def soak(lab: Lab) -> None:
+ 
+ 
+ async def costs(lab: Lab) -> None:
+-    await capacity.costs(lab, "backend-auth", {"login": 8, "logout": 6, "other": 30})
+-    await capacity.costs(lab, "backend-payments", {"pay": 6, "other": 25})
++    # Passwords and PINs are hashed, so these actions need low rates to stay below saturation.
++    auth = {"login": 3, "logout": 6, "other": 30}
++    payments = {"pay": 3, "transfer": 3, "ask": 15, "other": 25}
++    async with lab.hold("costs"):
++        await capacity.costs(lab, "backend-auth", auth)
++        await capacity.costs(lab, "backend-payments", payments)
+ 
+ 
+ async def measure(lab: Lab) -> None:
+-    for service in services():
+-        key = service.upper().replace("-", "_")
+-        steps = [float(s) for s in os.environ[f"STEPS_{key}"].split(",")]
+-        await capacity.one_pod(lab, service, steps, float(os.environ[f"OBJECTIVE_{key}"]))
++    async with lab.hold("capacity"):
++        for service in services():
++            key = service.upper().replace("-", "_")
++            steps = [float(s) for s in os.environ[f"STEPS_{key}"].split(",")]
++            objective = float(os.environ[f"OBJECTIVE_{key}"])
++            await capacity.one_pod(lab, service, steps, objective)
+ 
+ 
+ async def start(lab: Lab) -> None:
+@@ -105,23 +114,24 @@ async def collect(lab: Lab) -> None:
+     strategy = os.environ.get("STRATEGY", "hpa-300")
+     for service in SERVICES:
+         await lab.strategy(service, strategy, LARGEST)
+-    for block in range(1, blocks + 1):
+-        order = random.Random(f"block-{block}").sample(FAMILIES, len(FAMILIES))
+-        for family in order:
+-            name = f"collect-{block:03d}-{family}"
+-            plans = {
+-                s: (make(family, 1000 * block + i, seconds), rates[s])
+-                for i, s in enumerate(SERVICES)
+-            }
+-            # The marks of attack-like parts must fit both services, so they share one seed.
+-            if plans[SERVICES[0]][0].abnormal:
+-                plans = {s: (make(family, 1000 * block, seconds), rates[s]) for s in SERVICES}
+-            before = await lab.attempts(name)
+-            for attempt in range(len(before) + 1, 4):
+-                if any(before.values()):
+-                    break
+-                if (await lab.run(f"{name}-{attempt}", "collection", strategy, plans))["valid"]:
+-                    break
++    async with lab.hold("collect"):  # training waits, and idle minutes between runs are not data
++        for block in range(1, blocks + 1):
++            order = random.Random(f"block-{block}").sample(FAMILIES, len(FAMILIES))
++            for family in order:
++                name = f"collect-{block:03d}-{family}"
++                plans = {
++                    s: (make(family, 1000 * block + i, seconds), rates[s])
++                    for i, s in enumerate(SERVICES)
++                }
++                # The marks of attack-like parts must fit both services, so they share one seed.
++                if plans[SERVICES[0]][0].abnormal:
++                    plans = {s: (make(family, 1000 * block, seconds), rates[s]) for s in SERVICES}
++                before = await lab.attempts(name)
++                for attempt in range(len(before) + 1, 4):
++                    if any(before.values()):
++                        break
++                    if (await lab.run(f"{name}-{attempt}", "collection", strategy, plans))["valid"]:
++                        break
+ 
+ 
+ async def one_by_one(
+@@ -212,6 +222,31 @@ async def components(lab: Lab) -> None:
+         )  # fmt: skip
+ 
+ 
++DEMO_SEED = 700_001  # used by no other command, so no tuned or judged plan is seen early
++
++
++async def demo(lab: Lab) -> None:
++    """Kavach in charge of one service for one plan, to see that it really creates pods and that
++    they become ready. A check, not a comparison: no `stage`, no protocol seed, never training
++    data, and no setting of Kavach is changed because of it. Then AFTER owns the pods again."""
++    service = os.environ.get("ONLY", "backend-payments")
++    plan = make(os.environ.get("FAMILY", "flash_crowd"), DEMO_SEED, protocol.SECONDS)
++    rate = await normal_rate(lab, service, protocol.SHARE)
++    async with lab.hold("demo"):
++        await lab.strategy(service, "static-1", LARGEST)
++        await lab.settle(service, 1)
++        try:
++            await lab.strategy(service, "kavach-full", LARGEST)
++            await asyncio.sleep(protocol.QUIET)
++            number = len(await lab.done("demo-")) + 1
++            found = await lab.run(
++                f"demo-{number}", "capacity", "kavach-full", {service: (plan, rate)}
++            )
++        finally:
++            await lab.strategy(service, os.environ.get("AFTER", "hpa-300"), LARGEST)
++    log.info("%s %s", service, found["result"].get(service))
++
++
+ async def study(lab: Lab) -> None:
+     """No load: only calculations on what `collect` recorded."""
+     for service in SERVICES:
+@@ -231,6 +266,7 @@ COMMANDS = {
+     "tune": tune,
+     "compare": compare,
+     "components": components,
++    "demo": demo,
+ }
+ 
+ 
+@@ -244,20 +280,34 @@ async def run(commands: list[str]) -> None:
+     async with Lab.kubernetes() as http:
+         lab = Lab(pool, http, people, disk)
+         await lab.close_interrupted()
+-        log.info("preparing sandbox customers")
+-        await people.prepare(disk / f"people-{len(people.everyone)}-created")
+-        log.info("ready: %d sandbox customers", len(people.everyone))
+-        sessions = asyncio.create_task(people.keep_signed_in())
+-        try:
+-            for command in commands:
+-                await COMMANDS[command](lab)
+-        finally:
+-            sessions.cancel()
+-            with contextlib.suppress(asyncio.CancelledError):
+-                await sessions
++        # Sign-ins, top-ups and renewals of this client outside a planned run are not customers.
++        # Without this mark, 50 seconds of preparation were once stored as ordinary demand.
++        async with lab.hold("session"):
++            await session(lab, people, disk, commands)
+     log.info("finished: %s", " ".join(commands))
+ 
+ 
++async def session(lab: Lab, people: People, disk: Path, commands: list[str]) -> None:
++    log.info("preparing sandbox customers")
++    await people.prepare(disk / f"people-{len(people.everyone)}-created")
++    log.info("ready: %d sandbox customers", len(people.everyone))
++    sessions = asyncio.create_task(people.keep_signed_in())
++    try:
++        for command in commands:
++            await COMMANDS[command](lab)
++    except Exception:
++        # Kubernetes keeps only the last log, so the reason is written to the disk too.
++        folder = disk / "crashes"
++        folder.mkdir(exist_ok=True)
++        name = f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}.txt"
++        (folder / name).write_text(traceback.format_exc())
++        raise
++    finally:
++        sessions.cancel()
++        with contextlib.suppress(asyncio.CancelledError):
++            await sessions
++
++
+ if __name__ == "__main__":
+     wanted = sys.argv[1:]
+     if not wanted or set(wanted) - set(COMMANDS):
+diff --git a/experiments/src/experiments/capacity.py b/experiments/src/experiments/capacity.py
+index dceeb4d..3f9da88 100644
+--- a/experiments/src/experiments/capacity.py
++++ b/experiments/src/experiments/capacity.py
+@@ -12,6 +12,7 @@ from .workloads import Plan
+ 
+ log = logging.getLogger("experiments")
+ WARM_UP = 20  # seconds of every step that are not judged
++BUSY = 0.8  # share of the processor limit above which requests queue and their cost is not exact
+ 
+ 
+ def constant(level: float, seconds: int) -> Plan:
+@@ -53,6 +54,9 @@ async def costs(lab: Lab, service: str, rates: dict[str, float], seconds: int =
+         counts, used, time = await _alone(lab, service, action, rate, seconds)
+         known = sum(found.get(name, 0.0) * n for name, n in counts.items() if name != endpoint)
+         idle = await _idle(lab, service) * time * 1000
++        share = used / 1000 / time / (await lab.cluster.workload(service)).cpu_limit
++        if share > BUSY:
++            raise RuntimeError(f"{action}: the pod used {share:.0%} of its limit, lower the rate")
+         if counts.get(endpoint, 0) < 100:
+             raise RuntimeError(f"{action}: only {counts.get(endpoint, 0)} requests were measured")
+         found[endpoint] = max((used - idle - known) / counts[endpoint], 0.05)
+diff --git a/experiments/src/experiments/runner.py b/experiments/src/experiments/runner.py
+index 672bb2a..512b2f8 100644
+--- a/experiments/src/experiments/runner.py
++++ b/experiments/src/experiments/runner.py
+@@ -8,11 +8,12 @@ import hashlib
+ import json
+ import logging
+ import os
++import platform
+ import random
+ import re
+ import ssl
+ import time
+-from collections.abc import AsyncIterator
++from collections.abc import AsyncIterator, Awaitable, Callable
+ from dataclasses import asdict
+ from datetime import UTC, datetime
+ from pathlib import Path
+@@ -29,7 +30,54 @@ from .workloads import Plan, arrivals
+ log = logging.getLogger("experiments")
+ SERVICES = ("backend-auth", "backend-payments")
+ NAMESPACE = "kavach-pay"
++WAITS = (1, 2, 5, 10, 10, 10)  # seconds between attempts when Kubernetes does not answer
+ LATE_MS = 100  # when our own client is later than this, it was the bottleneck and the run is void
++# Seconds until the controller has filed the window that holds the last requests. A window belongs
++# to the run open when it ends, so a run or pause closes only after this.
++LAST_WINDOW = 6
++
++
++async def patiently[T](call: Callable[[], Awaitable[T]]) -> T:
++    """A busy computer can stop Kubernetes for some seconds. That must not end a campaign of days.
++    Only for calls that may safely be made twice."""
++    for wait in WAITS:
++        try:
++            return await call()
++        except httpx.HTTPStatusError as exc:
++            if exc.response.status_code < 500:
++                raise
++            problem = exc
++        except httpx.TransportError as exc:
++            problem = exc
++        log.warning("Kubernetes did not answer, trying again in %d s: %r", wait, problem)
++        await asyncio.sleep(wait)
++    return await call()
++
++
++def machine(root: Path = Path("/proc")) -> dict[str, Any]:
++    """The computer as this pod sees it. A kind node shares the kernel and processors of the host,
++    so this names the machine whose capacity was measured. Turbo and power settings of Windows
++    cannot be seen from here; docs/limitations.md records them."""
++
++    def first(name: str, key: str) -> str | None:
++        try:
++            lines = (root / name).read_text().splitlines()
++        except OSError:
++            return None
++        return next((line.split(":", 1)[1].strip() for line in lines if line.startswith(key)), None)
++
++    return {
++        "processor": first("cpuinfo", "model name"),
++        "logical_cpus": os.cpu_count(),
++        "memory": first("meminfo", "MemTotal"),
++        "kernel": platform.release(),
++    }
++
++
++class PatientCluster(KubernetesCluster):
++    async def _call(self, method: str, path: str, **options: Any) -> dict:
++        ask = super()._call
++        return await patiently(lambda: ask(method, path, **options))
+ 
+ 
+ class Lab:
+@@ -37,7 +85,7 @@ class Lab:
+ 
+     def __init__(self, pool: asyncpg.Pool, http: httpx.AsyncClient, people: People, disk: Path):
+         self.pool, self.http, self.people, self.disk = pool, http, people, disk
+-        self.cluster = KubernetesCluster(http, NAMESPACE)
++        self.cluster = PatientCluster(http, NAMESPACE)
+ 
+     @staticmethod
+     def kubernetes() -> httpx.AsyncClient:
+@@ -48,11 +96,31 @@ class Lab:
+         path = f"/apis/autoscaling/v2/namespaces/{NAMESPACE}/horizontalpodautoscalers"
+         headers = {"Authorization": f"Bearer {(ACCOUNT / 'token').read_text()}"}
+         url = f"{path}/{name}" if name else path
+-        reply = await self.http.request(method, url, json=body, headers=headers, timeout=10)
+-        if reply.status_code not in (200, 201, 404):
++
++        async def ask() -> httpx.Response:
++            return await self.http.request(method, url, json=body, headers=headers, timeout=10)
++
++        reply = await patiently(ask)
++        # 409: an attempt without an answer had created it after all.
++        if reply.status_code not in (200, 201, 404, 409):
+             raise RuntimeError(f"HPA {method}: {reply.status_code} {reply.text[:300]}")
+         return reply.status_code
+ 
++    async def environment(self) -> dict[str, Any]:
++        """Where a run was measured. Capacity holds only for one machine and one container size,
++        so every manifest names both. Never fails a run: what cannot be read is said so."""
++        containers: dict[str, Any] = {}
++        for service in SERVICES:
++            path = f"/apis/apps/v1/namespaces/{NAMESPACE}/deployments/{service}"
++            try:
++                headers = {"Authorization": f"Bearer {(ACCOUNT / 'token').read_text()}"}
++                reply = await patiently(lambda p=path, h=headers: self.http.get(p, headers=h))
++                box = reply.raise_for_status().json()["spec"]["template"]["spec"]["containers"][0]
++                containers[service] = {"image": box["image"], "resources": box.get("resources")}
++            except (OSError, httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
++                containers[service] = {"unavailable": repr(exc)}
++        return {"machine": machine(), "containers": containers}
++
+     async def strategy(self, service: str, name: str, largest: int) -> None:
+         """static-N | hpa-M (M millicores per pod) | kavach-0 | kavach-5 | kavach-10 |
+         kavach-adaptive | kavach-full. Exactly one of them owns the number of pods."""
+@@ -155,6 +223,7 @@ class Lab:
+         manifest = {
+             "origin": "controlled",
+             "commit": os.environ.get("GIT_COMMIT", "unknown"),
++            "environment": await self.environment(),
+             "seconds": first.seconds,
+             "abnormal": first.abnormal,
+             "services": {
+@@ -177,7 +246,7 @@ class Lab:
+             outcomes = await asyncio.gather(
+                 *(send(m, first.seconds, plans[s][0].seed) for s, m in moments.items())
+             )
+-            await asyncio.sleep(6)  # the window that holds the last requests
++            await asyncio.sleep(LAST_WINDOW)
+             for service, outcome in zip(moments, outcomes, strict=True):
+                 records[service] = outcome.records
+                 result[service] = {
+@@ -191,11 +260,18 @@ class Lab:
+             reason = repr(exc)
+             log.exception("run failed: %s", name)
+         finally:
++            # A stopped campaign ends its run here. As close_interrupted does after a restart, the
++            # new name keeps the run out of attempts(), so stopping does not use up a repeat.
++            # Its last requests stay in the run, not outside every run where they would count as
++            # customers (two windows did on 23 December).
++            stopped = reason == "interrupted"
++            if stopped:
++                await asyncio.sleep(LAST_WINDOW)
+             await asyncio.shield(
+                 self.pool.execute(
+                     """UPDATE kavach.runs SET finished_at = now(), valid = $2, reason = $3,
+-                           result = $4 WHERE id = $1""",
+-                    run, valid, reason, result,
++                           result = $4, name = $5 WHERE id = $1""",
++                    run, valid, reason, result, f"{name}-interrupted-{run}" if stopped else name,
+                 )
+             )  # fmt: skip
+         log.info("run finished: %s valid=%s %s", name, valid, reason or "")
+@@ -269,6 +345,10 @@ class Lab:
+         )
+         try:
+             yield
++        except (Exception, asyncio.CancelledError):
++            # Stopped while it held: sign-ins of the preparation may still be in the open window.
++            await asyncio.sleep(LAST_WINDOW)
++            raise
+         finally:
+             await asyncio.shield(
+                 self.pool.execute(
+diff --git a/frontend/src/app/kavach/models/page.tsx b/frontend/src/app/kavach/models/page.tsx
+index 1587434..16f1b9c 100644
+--- a/frontend/src/app/kavach/models/page.tsx
++++ b/frontend/src/app/kavach/models/page.tsx
+@@ -4,21 +4,15 @@ import { Table } from "@/components/ui/table";
+ import { Tag, type Tone } from "@/components/ui/tag";
+ import { ModelButtons } from "@/features/kavach/forms";
+ import { nameOf, serviceName } from "@/features/kavach/parts";
++import { algorithm, objection, result, trainingNow } from "@/features/kavach/training";
+ import { count, figure, onDayAtTime, words } from "@/lib/format";
+ import { currentSession } from "@/lib/session";
+ import { see } from "@/services/kavach-api";
+-import type { Model, Training } from "@/types/kavach";
++import type { Model, Training, TrainingStatus } from "@/types/kavach";
+ 
+ export const metadata: Metadata = { title: "Models" };
+ 
+ const tones: Record<string, Tone> = { champion: "good", rejected: "bad", rolled_back: "bad", shadow: "warn" };
+-const names: Record<string, string> = {
+-  random_forest: "Random Forest",
+-  xgboost: "XGBoost",
+-  ewma: "EWMA",
+-  isolation_forest: "Isolation Forest",
+-};
+-const algorithm = (a: string) => names[a] ?? words(a);
+ 
+ /** Why a training could not produce a model, when that happened. */
+ function shortfalls(t: Training): string {
+@@ -31,6 +25,18 @@ function shortfalls(t: Training): string {
+   return found.join(". ") || "–";
+ }
+ 
++/** Says what the trainer is doing, or why it is not training. */
++function TrainingNow({ status }: { status: TrainingStatus }) {
++  const now = trainingNow(status);
++  return (
++    <Notice tone={now.tone}>
++      <p className="font-semibold">{now.title}</p>
++      <p className="mt-1 max-w-[75ch]">{now.detail}</p>
++      {now.health && <p className="mt-1 max-w-[75ch]">{now.health}</p>}
++    </Notice>
++  );
++}
++
+ export default async function ModelsPage() {
+   const me = await currentSession();
+   const services = await Promise.all(
+@@ -38,6 +44,7 @@ export default async function ModelsPage() {
+       name,
+       models: await see<Model[]>(`/v1/services/${name}/models?limit=20`),
+       trainings: await see<Training[]>(`/v1/services/${name}/trainings?limit=10`),
++      status: await see<TrainingStatus>(`/v1/services/${name}/training-status`),
+     })),
+   );
+   return (
+@@ -46,7 +53,7 @@ export default async function ModelsPage() {
+         Models
+       </PageTitle>
+       <div className="grid gap-10">
+-        {services.map(({ name, models, trainings }) => {
++        {services.map(({ name, models, trainings, status }) => {
+           if (!models.ok || !trainings.ok)
+             return (
+               <Notice key={name} tone="warn">
+@@ -78,10 +85,15 @@ export default async function ModelsPage() {
+                 </h3>
+                 <p className="text-muted">
+                   {trained?.finished_at
+-                    ? "Last successful forecast training · " + onDayAtTime(trained.finished_at)
+-                    : "No successful forecast training in the latest attempts."}
++                    ? "Last completed forecast training · " + onDayAtTime(trained.finished_at)
++                    : "No completed forecast training in the latest attempts."}
+                 </p>
+               </div>
++              {status.ok ? (
++                <TrainingNow status={status.data} />
++              ) : (
++                <Notice tone="warn">Training status unavailable. {status.message}</Notice>
++              )}
+               <Panel title="Saved models" flush>
+                 {models.data.length ? (
+                   <Table
+@@ -116,7 +128,7 @@ export default async function ModelsPage() {
+                       {
+                         name: "Why not used",
+                         cell: (m) => (
+-                          <span className="text-[13px]">{m.metrics.against?.map(words).join("; ") || "–"}</span>
++                          <span className="text-[13px]">{m.metrics.against?.map(objection).join("; ") || "–"}</span>
+                         ),
+                       },
+                       { name: "Windows", right: true, cell: (m) => count(m.windows) },
+@@ -158,7 +170,7 @@ export default async function ModelsPage() {
+                       { name: "Why", cell: (t) => words(t.trigger) },
+                       {
+                         name: "Outcome",
+-                        cell: (t) => (t.outcome ? words(t.outcome) : t.started_at ? "Running" : "Waiting"),
++                        cell: (t) => result(t.outcome, Boolean(t.started_at)),
+                       },
+                       {
+                         name: "Details",
+diff --git a/frontend/src/app/kavach/page.tsx b/frontend/src/app/kavach/page.tsx
+index 6f3e266..86b7caa 100644
+--- a/frontend/src/app/kavach/page.tsx
++++ b/frontend/src/app/kavach/page.tsx
+@@ -120,7 +120,7 @@ async function ServiceView({ service: s }: { service: Service }) {
+               [
+                 "Anomaly assessment",
+                 w.anomaly == null
+-                  ? "No detector score"
++                  ? "No score: no detector, or too little traffic"
+                   : (w.unusual ? "Flagged" : "Unflagged") + " · " + figure(w.anomaly),
+               ],
+               ["Last decision", d ? words(d.action) + " · " + atSecond(d.at) : "None"],
+diff --git a/frontend/src/app/kavach/services/[service]/page.tsx b/frontend/src/app/kavach/services/[service]/page.tsx
+index 112b0fe..5b7ec77 100644
+--- a/frontend/src/app/kavach/services/[service]/page.tsx
++++ b/frontend/src/app/kavach/services/[service]/page.tsx
+@@ -6,7 +6,7 @@ import { Chart } from "@/features/kavach/chart";
+ import { FixForm, SettingsForm } from "@/features/kavach/forms";
+ import { Live } from "@/features/kavach/live";
+ import { Decisions, ModeTag, nameOf, serviceName } from "@/features/kavach/parts";
+-import { atTime, figure } from "@/lib/format";
++import { atTime, figure, words } from "@/lib/format";
+ import { currentSession } from "@/lib/session";
+ import { see } from "@/services/kavach-api";
+ import type { Decision, Forecasts, Service, Telemetry } from "@/types/kavach";
+@@ -47,7 +47,14 @@ export default async function ServicePage({ params, searchParams }: PageProps<"/
+   const predicted = new Map(forecasts.data.points.map((f) => [f.at, f.predicted]));
+   const pick = <K extends keyof (typeof points)[number]>(key: K) => points.map((p) => p[key]);
+   const accuracy = forecasts.data.accuracy;
+-  const planned = { name: "Planned workload", values: points.map((p) => p.run_id !== null) };
++  const planned = { name: "Planned workload", values: points.map((p) => p.planned) };
++  const incomplete = points.reduce((n, p) => n + p.incomplete, 0);
++  const gaps = incomplete
++    ? ` ${incomplete} incomplete ${incomplete === 1 ? "window is" : "windows are"} left out: a pod was not read, or its counts covered more than the window.`
++    : "";
++  const perPod = (total: number | null, ready: number) => (total === null || !ready ? null : total / ready);
++  const latest = s.latest;
++  const decision = s.decision;
+   return (
+     <>
+       <PageTitle
+@@ -71,23 +78,51 @@ export default async function ServicePage({ params, searchParams }: PageProps<"/
+         )}
+         <Figures
+           items={[
+-            { label: "Demand now", value: figure(s.latest?.load), note: "standard requests/s" },
++            { label: "Demand now", value: figure(latest?.load), note: "standard requests/s, arrived" },
++            {
++              label: "Completed now",
++              value: figure(latest ? latest.completed / latest.seconds : null),
++              note: "answered requests/s",
++            },
+             {
+               label: "Pods ready",
+-              value: s.latest ? `${s.latest.ready} of ${s.latest.wanted}` : "–",
+-              note: `between ${s.smallest} and ${s.largest}`,
++              value: latest ? `${latest.ready} of ${latest.wanted}` : "–",
++              note: latest?.starting
++                ? `${latest.starting} starting · between ${s.smallest} and ${s.largest}`
++                : `between ${s.smallest} and ${s.largest}`,
+             },
+             {
+               label: "One pod can serve",
+               value: figure(s.capacity),
+-              note: s.capacity === null ? "not measured yet" : "standard requests/s",
++              note: s.capacity === null ? "not measured yet" : "standard requests/s, measured",
++            },
++            {
++              label: "Kavach recommends",
++              value: decision ? `${decision.replicas} ${decision.replicas === 1 ? "pod" : "pods"}` : "–",
++              note: !decision
++                ? "no decision yet"
++                : decision.result === "applied"
++                  ? "applied"
++                  : s.mode === "active"
++                    ? words(decision.action)
++                    : `${s.mode} mode: not applied`,
++            },
++            {
++              label: "Headroom now",
++              value: decision ? `${Math.round(decision.headroom * 100)}%` : "–",
++              note: s.headroom === null ? "adaptive" : "fixed",
+             },
+             {
+               label: "Forecast error, last hour",
+               value: figure(accuracy?.mae),
+               note: accuracy
+                 ? `${figure(accuracy.last_value_mae)} if demand stayed the same`
+-                : "no matched forecast yet",
++                : "no trusted model is forecasting",
++            },
++            {
++              label: "Database wait",
++              value: figure(points.at(-1)?.db_wait_ms ?? null, "ms"),
++              note: "mean wait for a connection",
+             },
+           ]}
+         />
+@@ -97,6 +132,7 @@ export default async function ServicePage({ params, searchParams }: PageProps<"/
+               <Chart
+                 title="Demand"
+                 unit="standard requests/s"
++                about={`Requests as they arrive, each weighted by its measured processor cost. This is what Kavach forecasts, 20 s ahead.${gaps}`}
+                 times={times}
+                 shaded={planned}
+                 series={[
+@@ -107,16 +143,39 @@ export default async function ServicePage({ params, searchParams }: PageProps<"/
+               <Chart
+                 title="Pods"
+                 unit="count"
++                about="Pods that pass their readiness check, and how many the deployment asks for. Shaded while new pods are still starting."
+                 whole
+                 times={times}
++                shaded={{ name: "Pods starting", values: points.map((p) => p.starting > 0) }}
+                 series={[
+                   { name: "Ready", values: pick("ready"), stepped: true },
+                   { name: "Asked for", values: pick("wanted"), stepped: true },
+                 ]}
+               />
++              <Chart
++                title="Requests"
++                unit="per second"
++                about={`Arrived counts a request when it reaches a pod, even if it is then refused. Completed counts answers. A gap between them means requests are waiting.${gaps}`}
++                times={times}
++                series={[
++                  { name: "Arrived", values: pick("rate") },
++                  { name: "Completed", values: pick("completed_rate").map((v) => v ?? null) },
++                ]}
++              />
++              <Chart
++                title="Error rate"
++                unit="% of completed requests"
++                about="5xx: the service failed or shed load. 4xx: the request was refused, for example a wrong password or MPIN."
++                times={times}
++                series={[
++                  { name: "5xx", values: points.map((p) => (p.completed ? (100 * (p.failed ?? 0)) / p.completed : null)) },
++                  { name: "4xx", values: points.map((p) => (p.completed ? (100 * (p.refused ?? 0)) / p.completed : null)) },
++                ]}
++              />
+               <Chart
+                 title="Latency"
+                 unit="ms, over all pods"
++                about="Calculated by Kavach from every single request of all pods together, not from averaged pod percentiles."
+                 times={times}
+                 limit={{ name: "P95 objective", value: s.objective_ms }}
+                 series={[
+@@ -127,6 +186,7 @@ export default async function ServicePage({ params, searchParams }: PageProps<"/
+               <Chart
+                 title="Tail latency"
+                 unit="ms"
++                about="The slowest 5% and 1% of requests. In longer periods each point shows the worst interval it covers."
+                 times={times}
+                 series={[
+                   { name: "P95", values: pick("p95_ms") },
+@@ -134,35 +194,49 @@ export default async function ServicePage({ params, searchParams }: PageProps<"/
+                 ]}
+               />
+               <Chart
+-                title="Requests"
+-                unit="arrivals/s"
+-                times={times}
+-                series={[{ name: "Rate", values: pick("rate") }]}
+-              />
+-              <Chart
+-                title="Error rate"
+-                unit="% of completed requests"
++                title="Processor time"
++                unit="cores"
++                about="Processor time used by the service's own containers, read from each pod. Not the laptop's total use."
+                 times={times}
+                 series={[
+-                  { name: "5xx", values: points.map((p) => (p.completed ? (100 * p.failed) / p.completed : null)) },
+-                  { name: "4xx", values: points.map((p) => (p.completed ? (100 * p.refused) / p.completed : null)) },
++                  { name: "All pods", values: pick("cpu") },
++                  { name: "Per ready pod", values: points.map((p) => perPod(p.cpu, p.ready)) },
+                 ]}
+               />
+               <Chart
+-                title="Processor time"
+-                unit="cores, all pods"
++                title="Processor limit reached"
++                unit="% of scheduling periods"
++                about="How often the containers hit their processor limit and had to wait (CPU throttling, from the container runtime)."
+                 times={times}
+-                series={[{ name: "Cores", values: pick("cpu") }]}
++                series={[{ name: "Throttled", values: pick("throttled").map((v) => (v === null ? null : 100 * v)) }]}
+               />
+               <Chart
+                 title="Memory"
+-                unit="MiB, all pods"
++                unit="MiB"
++                about="Working-set memory of the service's containers, from the container runtime."
++                times={times}
++                series={[
++                  { name: "All pods", values: pick("memory").map((v) => (v === null ? null : v / 2 ** 20)) },
++                  {
++                    name: "Per ready pod",
++                    values: points.map((p) => {
++                      const each = perPod(p.memory, p.ready);
++                      return each === null ? null : each / 2 ** 20;
++                    }),
++                  },
++                ]}
++              />
++              <Chart
++                title="Database wait"
++                unit="ms"
++                about="Mean time a request waited for a PostgreSQL connection. Rising wait with idle processors means the database, not the pods, is the limit."
+                 times={times}
+-                series={[{ name: "Memory", values: pick("memory").map((v) => (v === null ? null : v / 2 ** 20)) }]}
++                series={[{ name: "Wait", values: pick("db_wait_ms") }]}
+               />
+               <Chart
+                 title="How unusual"
+                 unit="score of the anomaly detector"
++                about="Empty until an anomaly detector has been trained and judged on planned unusual workloads."
+                 times={times}
+                 shaded={{ name: "Reported as unusual", values: pick("unusual") }}
+                 series={[{ name: "Score", values: pick("anomaly") }]}
+diff --git a/frontend/src/features/kavach/chart.tsx b/frontend/src/features/kavach/chart.tsx
+index a9088d8..1231836 100644
+--- a/frontend/src/features/kavach/chart.tsx
++++ b/frontend/src/features/kavach/chart.tsx
+@@ -12,10 +12,12 @@ type Props = {
+   limit?: { name: string; value: number };
+   whole?: boolean; // things that cannot be halved, such as pods
+   shaded?: { name: string; values: boolean[] };
++  about?: string; // what the measurement means and where it comes from
+ };
+ 
+ const colours = ["var(--color-series-1)", "var(--color-series-2)"];
+-const HEIGHT = 220;
++const SMALL = 220;
++const LARGE = 380;
+ const PAD = { top: 12, right: 12, bottom: 26, left: 46 };
+ 
+ /** 1, 2 or 5 times a power of ten, so that the axis shows clean numbers. */
+@@ -25,10 +27,12 @@ function step(most: number, whole?: boolean): number {
+   return [1, 2, 5, 10].map((m) => m * power).find((s) => s >= raw) ?? raw;
+ }
+ 
+-export function Chart({ title, unit, times, series, limit, shaded, whole }: Props) {
++export function Chart({ title, unit, times, series, limit, shaded, whole, about }: Props) {
+   const box = useRef<HTMLDivElement>(null);
+   const [width, setWidth] = useState(0);
+   const [at, setAt] = useState<number | null>(null);
++  const [large, setLarge] = useState(false);
++  const HEIGHT = large ? LARGE : SMALL;
+   const id = useId();
+ 
+   useEffect(() => {
+@@ -95,11 +99,21 @@ export function Chart({ title, unit, times, series, limit, shaded, whole }: Prop
+   const measured = times.length > 1 && series.some((s) => s.values.some((v) => v !== null));
+ 
+   return (
+-    <figure className="min-w-0" aria-labelledby={id}>
++    <figure className={large ? "min-w-0 lg:col-span-2" : "min-w-0"} aria-labelledby={id}>
+       <figcaption className="mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+         <span id={id}>
+           <span className="font-semibold">{title}</span> <span className="text-[13px] text-muted">{unit}</span>
+         </span>
++        <button
++          type="button"
++          onClick={() => setLarge(!large)}
++          aria-pressed={large}
++          className="order-last text-[13px] text-muted underline-offset-2 hover:text-text hover:underline focus-visible:underline"
++        >
++          {large ? "Reduce" : "Enlarge"}
++          <span className="sr-only"> {title}</span>
++        </button>
++        {about && <span className="w-full text-[13px] leading-snug text-muted">{about}</span>}
+         {(series.length > 1 || shaded?.values.some(Boolean)) && (
+           <span className="flex flex-wrap gap-4 text-[13px] text-muted">
+             {series.length > 1 &&
+diff --git a/frontend/src/types/kavach.ts b/frontend/src/types/kavach.ts
+index 11526a3..2d706cf 100644
+--- a/frontend/src/types/kavach.ts
++++ b/frontend/src/types/kavach.ts
+@@ -63,11 +63,13 @@ export type Telemetry = {
+   step_seconds: number;
+   points: {
+     at: string;
+-    demand: number;
+-    rate: number;
+-    completed: number;
+-    refused: number;
+-    failed: number;
++    // Request figures are null where every window of the interval was incomplete.
++    demand: number | null;
++    rate: number | null; // arrivals per second
++    completed_rate: number | null; // answers per second, averaged like `rate`
++    completed: number | null; // answers in the whole interval
++    refused: number | null;
++    failed: number | null;
+     average_ms: number | null;
+     p50_ms: number | null;
+     p95_ms: number | null;
+@@ -82,6 +84,8 @@ export type Telemetry = {
+     anomaly: number | null;
+     unusual: boolean;
+     run_id: number | null;
++    planned: boolean; // scripted demand ran; a pause does not count
++    incomplete: number; // windows left out of the request figures
+   }[];
+ };
+ 
+@@ -117,6 +121,21 @@ export type Training = {
+   detail: Record<string, unknown> | null;
+ };
+ 
++/** What the trainer will do next and why: read from the database, by the trainer's own rule. */
++export type TrainingStatus = {
++  state: "training" | "waiting_for_measurement" | "asked" | "due" | "not_enough_data" | "up_to_date";
++  next: string | null; // the reason a training would start now, if nothing were being measured
++  held_by: { name: string; purpose: string; family: string; started_at: string } | null;
++  collecting: { name: string; family: string; started_at: string } | null;
++  open: { id: number; trigger: string; asked_by: string | null; asked_at: string; started_at: string | null } | null;
++  last: string | null;
++  hours_since: number | null;
++  new_windows: number;
++  live_error: number | null;
++  promised_error: number | null;
++  rule: { fewest: number; enough_new: number; every_hours: number; degraded: number; checked: number };
++};
++
+ export type RunResult = {
+   requests: number;
+   p95_ms: number | null;
+diff --git a/infrastructure/kubernetes/kind.yaml b/infrastructure/kubernetes/kind.yaml
+index e549a7d..3d23979 100644
+--- a/infrastructure/kubernetes/kind.yaml
++++ b/infrastructure/kubernetes/kind.yaml
+@@ -4,3 +4,14 @@ nodes:
+   - role: control-plane
+     extraPortMappings:
+       - { containerPort: 30080, hostPort: 8080, listenAddress: 127.0.0.1 }  # website
++    # One node has nobody to compete with. Without this, a pause of seconds restarts the part of
++    # Kubernetes that runs the HPA, which then does nothing for about half a minute.
++    kubeadmConfigPatches:
++      - |
++        kind: ClusterConfiguration
++        controllerManager:
++          extraArgs:
++            - { name: leader-elect, value: "false" }
++        scheduler:
++          extraArgs:
++            - { name: leader-elect, value: "false" }
+diff --git a/experiments/tests/test_runner.py b/experiments/tests/test_runner.py
+new file mode 100644
+index 0000000..cbbc388
+--- /dev/null
++++ b/experiments/tests/test_runner.py
+@@ -0,0 +1,140 @@
++"""A short stop of Kubernetes must not end a campaign."""
++
++import asyncio
++import re
++import time
++
++import httpx
++import pytest
++
++from experiments import runner
++from experiments.workloads import make
++
++
++def failing(times: int, problem: Exception):
++    calls = []
++
++    async def call() -> str:
++        calls.append(1)
++        if len(calls) <= times:
++            raise problem
++        return "answer"
++
++    return call, calls
++
++
++def status(code: int) -> httpx.HTTPStatusError:
++    request = httpx.Request("GET", "http://cluster")
++    return httpx.HTTPStatusError("", request=request, response=httpx.Response(code))
++
++
++@pytest.fixture(autouse=True)
++def no_waiting(monkeypatch):
++    monkeypatch.setattr(runner, "WAITS", (0, 0, 0))
++
++
++@pytest.mark.parametrize("problem", [httpx.ReadTimeout(""), httpx.ConnectError(""), status(503)])
++async def test_a_short_stop_is_waited_out(problem):
++    call, calls = failing(3, problem)
++    assert await runner.patiently(call) == "answer"
++    assert len(calls) == 4
++
++
++async def test_a_long_stop_is_reported():
++    call, _ = failing(9, httpx.ReadTimeout(""))
++    with pytest.raises(httpx.ReadTimeout):
++        await runner.patiently(call)
++
++
++async def test_a_refusal_is_not_repeated():
++    call, calls = failing(9, status(403))
++    with pytest.raises(httpx.HTTPStatusError):
++        await runner.patiently(call)
++    assert len(calls) == 1
++
++
++def test_every_run_names_the_machine_it_was_measured_on(tmp_path):
++    (tmp_path / "cpuinfo").write_text("processor\t: 0\nmodel name\t: Test CPU @ 2.10GHz\n")
++    (tmp_path / "meminfo").write_text("MemTotal:       16310452 kB\nMemFree: 1 kB\n")
++    found = runner.machine(tmp_path)
++    assert found["processor"] == "Test CPU @ 2.10GHz"
++    assert found["memory"] == "16310452 kB"
++    assert found["logical_cpus"] and found["kernel"]
++
++
++def test_an_unreadable_machine_is_said_so_and_does_not_stop_a_run(tmp_path):
++    found = runner.machine(tmp_path / "missing")
++    assert found["processor"] is None and found["memory"] is None
++
++
++class Unreachable:
++    async def get(self, *args, **kwargs):
++        raise httpx.ConnectError("no cluster")
++
++
++async def test_unreadable_containers_are_recorded_not_fatal(monkeypatch, tmp_path):
++    (tmp_path / "token").write_text("token")
++    monkeypatch.setattr(runner, "ACCOUNT", tmp_path)
++    lab = runner.Lab.__new__(runner.Lab)
++    lab.http = Unreachable()
++    found = await lab.environment()
++    assert set(found["containers"]) == set(runner.SERVICES)
++    assert all("unavailable" in c for c in found["containers"].values())
++
++
++class Database:
++    """Hands out run number 7 and keeps every change of a run, with the time it was made."""
++
++    def __init__(self):
++        self.changes = []
++        self.times = []
++
++    async def fetchval(self, query, *args):
++        return 7
++
++    async def execute(self, query, *args):
++        self.changes.append(args)
++        self.times.append(time.monotonic())
++
++
++async def test_a_stopped_run_does_not_use_up_an_attempt_and_keeps_its_last_requests(monkeypatch):
++    sending = asyncio.Event()
++
++    async def endless(*args):
++        sending.set()
++        await asyncio.sleep(3600)
++
++    async def nowhere():
++        return {}
++
++    monkeypatch.setattr(runner, "send", endless)
++    monkeypatch.setattr(runner, "LAST_WINDOW", 0.05)
++    lab = runner.Lab.__new__(runner.Lab)
++    lab.pool = Database()
++    lab.environment = nowhere
++    lab.schedule = lambda *args: []
++    plans = {"backend-payments": (make("ramp", 1, 600), 1.0)}
++    task = asyncio.create_task(lab.run("tune-x-01-ramp-hpa-300-2", "comparison", "hpa-300", plans))
++    await sending.wait()
++    stopped = time.monotonic()
++    task.cancel()  # what Kubernetes asks for when the campaign is stopped
++    with pytest.raises(asyncio.CancelledError):
++        await task
++    [(run, valid, reason, _, name)] = lab.pool.changes
++    assert (run, valid, reason) == (7, False, "interrupted")
++    assert name == "tune-x-01-ramp-hpa-300-2-interrupted-7"
++    # attempts() counts only names that end in the attempt number.
++    assert not re.fullmatch(r"tune-x-01-ramp-hpa-300-[0-9]+", name)
++    # The window that holds the last requests ended while the run was still open.
++    assert lab.pool.times[0] - stopped >= 0.05
++
++
++async def test_a_stopped_pause_stays_open_for_the_last_window(monkeypatch):
++    monkeypatch.setattr(runner, "LAST_WINDOW", 0.05)
++    lab = runner.Lab.__new__(runner.Lab)
++    lab.pool = Database()
++    with pytest.raises(asyncio.CancelledError):
++        async with lab.hold("session"):
++            stopped = time.monotonic()
++            raise asyncio.CancelledError
++    assert lab.pool.times[0] - stopped >= 0.05
+diff --git a/frontend/src/features/kavach/training.ts b/frontend/src/features/kavach/training.ts
+new file mode 100644
+index 0000000..0d5c9e7
+--- /dev/null
++++ b/frontend/src/features/kavach/training.ts
+@@ -0,0 +1,126 @@
++// Relative, like the other modules with unit tests, so the test runner needs no alias.
++import { count, figure, onDayAtTime, words } from "../../lib/format";
++import type { TrainingStatus } from "@/types/kavach";
++
++const names: Record<string, string> = {
++  random_forest: "Random Forest",
++  xgboost: "XGBoost",
++  ewma: "EWMA",
++  isolation_forest: "Isolation Forest",
++};
++export const algorithm = (a: string) => names[a] ?? words(a);
++
++/** Why a new model was not used: "ewma: worse_on_day" -> "Worse than EWMA on day". */
++export function objection(reason: string): string {
++  const at = reason.indexOf(": ");
++  const rival = at < 0 ? "" : reason.slice(0, at);
++  const why = at < 0 ? reason : reason.slice(at + 2);
++  if (!rival) return words(why);
++  // In a sentence: "EWMA" and "Random Forest" keep their capitals, "last value" does not.
++  const than = rival.startsWith("model_") ? `model #${rival.slice(6)}` : (names[rival] ?? rival.replaceAll("_", " "));
++  if (why === "not_3_percent_better") return `Not 3% better than ${than}`;
++  if (why === "misses_more_of_rising_demand") return `Misses more rising demand than ${than}`;
++  if (why.startsWith("worse_on_")) return `Worse than ${than} on ${why.slice(9).replaceAll("_", " ")}`;
++  return `${than}: ${why.replaceAll("_", " ")}`;
++}
++
++/** A training's outcome is that of its forecast; the detector's is shown with the models. */
++export function result(outcome: string | null, started: boolean): string {
++  const said: Record<string, string> = {
++    promoted: "Forecast promoted",
++    kept: "Forecast rejected",
++    not_enough_data: "Not enough data",
++    failed: "Failed",
++  };
++  if (!outcome) return started ? "Running" : "Waiting";
++  return said[outcome] ?? words(outcome);
++}
++
++export type Explained = { tone: "quiet" | "good" | "warn"; title: string; detail: string; health?: string };
++
++function reason(code: string, s: TrainingStatus): string {
++  const reasons: Record<string, string> = {
++    first_model: "there is no model yet",
++    forecasts_got_worse: `live forecasts were more than ${s.rule.degraded} times worse than promised`,
++    enough_new_data: `at least ${count(s.rule.enough_new)} new windows`,
++    scheduled: `${s.rule.every_hours} hours since the last training`,
++    operator: "an operator asked",
++  };
++  return reasons[code] ?? code.replaceAll("_", " ");
++}
++
++function holder(s: TrainingStatus): string {
++  const run = s.held_by;
++  if (!run) return "";
++  const since = onDayAtTime(run.started_at);
++  return run.family === "pause"
++    ? `Training has been paused since ${since} (${run.name}).`
++    : `Run ${run.name} has been measured since ${since}.`;
++}
++
++/** The champion's recent live error against the error measured before it was promoted. */
++function health(s: TrainingStatus): string | undefined {
++  if (s.promised_error === null) return undefined;
++  if (s.live_error === null)
++    return `The model in use has fewer than ${s.rule.checked} checked forecasts in the last 30 minutes.`;
++  return `Live error ${figure(s.live_error)} against ${figure(s.promised_error)} measured before promotion. Above ${s.rule.degraded} times that, it is retrained.`;
++}
++
++/** What the trainer is doing or waiting for, in words. It says plainly why nothing happens. */
++export function trainingNow(s: TrainingStatus): Explained {
++  const fresh = s.new_windows
++    ? `${count(s.new_windows)} new ${s.new_windows === 1 ? "window" : "windows"}`
++    : "No new windows";
++  const ready = s.new_windows
++    ? `${fresh} ${s.new_windows === 1 ? "is" : "are"} ready`
++    : "No new windows were measured since the last training";
++  const found = { health: health(s) };
++  if (s.state === "training" && s.open?.started_at)
++    return {
++      ...found,
++      tone: "good",
++      title: "Training now",
++      detail: `Started ${onDayAtTime(s.open.started_at)} because ${reason(s.open.trigger, s)}.`,
++    };
++  if (s.state === "waiting_for_measurement")
++    return {
++      ...found,
++      tone: "warn",
++      title: "Waiting for a measurement to end",
++      detail: `${holder(s)} Training uses processor time and would disturb it. ${ready}${s.next ? `; training starts within a minute of the end because ${reason(s.next, s)}` : ""}.`,
++    };
++  if (s.state === "asked" && s.open)
++    return {
++      ...found,
++      tone: "quiet",
++      title: "Asked for, starts within a minute",
++      detail: `Asked ${onDayAtTime(s.open.asked_at)} because ${reason(s.open.trigger, s)}.`,
++    };
++  if (s.state === "due" && s.next)
++    return {
++      ...found,
++      tone: "quiet",
++      title: "Starts within a minute",
++      detail: `Because ${reason(s.next, s)}. ${fresh} since the last training.`,
++    };
++  if (s.state === "up_to_date")
++    return {
++      ...found,
++      tone: "good",
++      title: "Up to date",
++      detail: `${fresh} since the last training. The next starts at ${count(s.rule.enough_new)} new windows, or ${s.rule.every_hours} hours after the last one.`,
++    };
++  return s.last
++    ? {
++        ...found,
++        tone: "quiet",
++        title: "Waiting for new data",
++        detail: `${fresh} since the last training. Another needs at least ${count(s.rule.fewest)}.`,
++      }
++    : {
++        ...found,
++        tone: "quiet",
++        title: "Not enough data for a first model",
++        detail: `${count(s.new_windows)} of the ${count(s.rule.fewest)} usable windows needed are measured.`,
++      };
++}
+diff --git a/frontend/tests/unit/training.test.ts b/frontend/tests/unit/training.test.ts
+new file mode 100644
+index 0000000..e1d8cc7
+--- /dev/null
++++ b/frontend/tests/unit/training.test.ts
+@@ -0,0 +1,54 @@
++import { expect, test } from "vitest";
++import { objection, result, trainingNow } from "../../src/features/kavach/training";
++import type { TrainingStatus } from "../../src/types/kavach";
++
++const status = (more: Partial<TrainingStatus>): TrainingStatus => ({
++  state: "not_enough_data",
++  next: null,
++  held_by: null,
++  collecting: null,
++  open: null,
++  last: null,
++  hours_since: null,
++  new_windows: 0,
++  live_error: null,
++  promised_error: null,
++  rule: { fewest: 720, enough_new: 1440, every_hours: 6, degraded: 1.5, checked: 60 },
++  ...more,
++});
++
++test("a measurement that holds training is named, with the data that waits", () => {
++  const held_by = { name: "collect-pause-1", purpose: "comparison", family: "pause", started_at: "2026-12-20T19:37:02Z" };
++  const found = trainingNow(status({ state: "waiting_for_measurement", held_by, new_windows: 11752, next: "enough_new_data" }));
++  expect(found.tone).toBe("warn");
++  expect(found.detail).toContain("Training has been paused since");
++  expect(found.detail).toContain("collect-pause-1");
++  expect(found.detail).toContain("11,752 new windows are ready");
++  expect(found.detail).toContain("at least 1,440 new windows");
++  const none = trainingNow(status({ state: "waiting_for_measurement", held_by, new_windows: 0 }));
++  expect(none.detail).toContain("No new windows were measured since the last training.");
++});
++
++test("too little data is counted against what a first model needs", () => {
++  expect(trainingNow(status({ new_windows: 300 })).detail).toBe("300 of the 720 usable windows needed are measured.");
++  const after = trainingNow(status({ new_windows: 1, last: "2026-12-20T01:46:00Z" }));
++  expect(after.title).toBe("Waiting for new data");
++  expect(after.detail).toContain("1 new window since");
++});
++
++test("reasons against a model name the rule it lost to", () => {
++  expect(objection("ewma: worse_on_day")).toBe("Worse than EWMA on day");
++  expect(objection("ewma: worse_on_attack_credentials")).toBe("Worse than EWMA on attack credentials");
++  expect(objection("model_58: not_3_percent_better")).toBe("Not 3% better than model #58");
++  expect(objection("moving_average: misses_more_of_rising_demand")).toBe("Misses more rising demand than moving average");
++  expect(objection("last_value: not_3_percent_better")).toBe("Not 3% better than last value");
++  expect(objection("test_lacks_spike")).toBe("Test lacks spike");
++  expect(result("kept", true)).toBe("Forecast rejected");
++  expect(result(null, false)).toBe("Waiting");
++});
++
++test("the model in use is judged on its live error only when enough forecasts were checked", () => {
++  expect(trainingNow(status({})).health).toBeUndefined();
++  expect(trainingNow(status({ promised_error: 0.8 })).health).toContain("fewer than 60 checked forecasts");
++  expect(trainingNow(status({ promised_error: 0.8, live_error: 0.9 })).health).toContain("Live error 0.90 against 0.80");
++});

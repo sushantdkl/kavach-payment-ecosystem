@@ -9,12 +9,14 @@ from .connection import Database
 # Expiry is a fact about time, so it is worked out when read (domain/payments.py).
 STATE = "CASE WHEN p.state = 'created' AND p.expires_at <= now() THEN 'expired' ELSE p.state END"
 
+# The wallet is found first, so PostgreSQL reads only its entries (`entries_by_account`). Joined
+# instead, it walked the whole ledger backwards looking for the newest entries of a wallet that had
+# few or none: 1.7 s at 514,000 entries, and a page that did not load under load.
 MOVEMENT = """
     SELECT e.id AS position, t.id, t.kind, e.amount, e.balance_after, t.note, t.created_at,
            coalesce(m.name, other.full_name, 'Sandbox funding') AS counterparty,
            p.reference AS payment_reference
-    FROM pay.ledger_accounts mine
-    JOIN pay.entries e ON e.account_id = mine.id
+    FROM pay.entries e
     JOIN pay.transactions t ON t.id = e.transaction_id
     JOIN pay.entries oe ON oe.transaction_id = t.id AND oe.id <> e.id
     JOIN pay.ledger_accounts oa ON oa.id = oe.account_id
@@ -23,7 +25,7 @@ MOVEMENT = """
     LEFT JOIN pay.refunds r ON t.kind = 'refund' AND r.id = t.reference_id
     LEFT JOIN pay.payments p
       ON p.id = CASE t.kind WHEN 'payment' THEN t.reference_id ELSE r.payment_id END
-    WHERE mine.account_id = $1"""
+    WHERE e.account_id = (SELECT id FROM pay.ledger_accounts WHERE account_id = $1)"""
 
 PAYMENT = f"""
     SELECT p.reference, p.amount, p.refunded, p.description, p.order_ref, {STATE} AS state,

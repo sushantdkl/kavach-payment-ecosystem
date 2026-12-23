@@ -1,8 +1,12 @@
 """What people may read about Kavach, for the dashboard."""
 
+from datetime import UTC, datetime
 from typing import Any
 
 import asyncpg
+
+from ...domain.policies import learning
+from .store import TRAINABLE
 
 
 class Reports:
@@ -34,24 +38,36 @@ class Reports:
 
     async def telemetry(self, service: str, minutes: int) -> dict:
         """At most about 360 points. A point that joins several windows shows the mean demand and
-        the worst percentile among them: percentiles cannot be averaged."""
+        the worst percentile among them: percentiles cannot be averaged.
+
+        Request figures come only from complete windows. In an incomplete one a pod was not read,
+        or its counts cover more than the window, so the chart shows a gap instead of a number
+        known to be wrong. `planned` marks scripted demand; a pause is not."""
         step = max(5, minutes * 60 // 360)
         points = await self._all(
-            """SELECT date_bin(make_interval(secs => $3), ended_at, 'epoch') AS at,
-                   avg(load)::float8 AS demand, avg(arrivals / seconds)::float8 AS rate,
-                   sum(completed) AS completed, sum(refused) AS refused, sum(failed) AS failed,
-                   avg((latency->>'average')::float8)::float8 AS average_ms,
-                   max((latency->'percentiles'->>'50')::float8) AS p50_ms,
-                   max((latency->'percentiles'->>'95')::float8) AS p95_ms,
-                   max((latency->'percentiles'->>'99')::float8) AS p99_ms,
+            """WITH w AS (
+                   SELECT w.*, w.lost = 0 AND w.unread = 0 AS whole,
+                          r.family IS DISTINCT FROM 'pause' AND w.run_id IS NOT NULL AS planned
+                   FROM kavach.windows w LEFT JOIN kavach.runs r ON r.id = w.run_id
+                   WHERE w.service = $1 AND w.ended_at > now() - make_interval(mins => $2))
+               SELECT date_bin(make_interval(secs => $3), ended_at, 'epoch') AS at,
+                   avg(load) FILTER (WHERE whole)::float8 AS demand,
+                   avg(arrivals / seconds) FILTER (WHERE whole)::float8 AS rate,
+                   avg(completed / seconds) FILTER (WHERE whole)::float8 AS completed_rate,
+                   sum(completed) FILTER (WHERE whole) AS completed,
+                   sum(refused) FILTER (WHERE whole) AS refused,
+                   sum(failed) FILTER (WHERE whole) AS failed,
+                   avg((latency->>'average')::float8) FILTER (WHERE whole)::float8 AS average_ms,
+                   max((latency->'percentiles'->>'50')::float8) FILTER (WHERE whole) AS p50_ms,
+                   max((latency->'percentiles'->>'95')::float8) FILTER (WHERE whole) AS p95_ms,
+                   max((latency->'percentiles'->>'99')::float8) FILTER (WHERE whole) AS p99_ms,
                    min(ready) AS ready, max(wanted) AS wanted, max(starting) AS starting,
                    avg(cpu)::float8 AS cpu, max(throttled)::float8 AS throttled,
                    max(memory)::float8 AS memory, max(db_wait_ms)::float8 AS db_wait_ms,
                    max(anomaly)::float8 AS anomaly, bool_or(unusual) AS unusual,
-                   (array_agg(shape ORDER BY ended_at DESC))[1] AS shape, max(run_id) AS run_id
-               FROM kavach.windows
-               WHERE service = $1 AND ended_at > now() - make_interval(mins => $2)
-               GROUP BY 1 ORDER BY 1""",
+                   (array_agg(shape ORDER BY ended_at DESC))[1] AS shape, max(run_id) AS run_id,
+                   bool_or(planned) AS planned, count(*) FILTER (WHERE NOT whole) AS incomplete
+               FROM w GROUP BY 1 ORDER BY 1""",
             service,
             minutes,
             float(step),
@@ -94,10 +110,13 @@ class Reports:
         )
 
     async def changes(self, service: str, limit: int) -> list[dict]:
-        """Decisions that wanted another number of pods, with what happened."""
+        """Decisions that wanted another number of pods, with what happened. Only an applied
+        decision has an outcome: before 22 December a change by the HPA was linked to the SHADOW
+        decision just before it."""
         return await self._all(
             """SELECT d.*, s.settled_at, s.outcome, s.pods
-               FROM kavach.decisions d LEFT JOIN kavach.scalings s ON s.decision_id = d.id
+               FROM kavach.decisions d
+               LEFT JOIN kavach.scalings s ON s.decision_id = d.id AND d.result = 'applied'
                WHERE d.service = $1 AND d.replicas <> d.wanted ORDER BY d.id DESC LIMIT $2""",
             service,
             limit,
@@ -126,6 +145,74 @@ class Reports:
             service,
             limit,
         )
+
+    async def training_status(self, service: str) -> dict:
+        """What the trainer will do next and why, by the rule it uses itself (bootstrap/trainer.py).
+
+        Read from the database only: if the trainer is down, this says what it would do.
+        """
+        row = await self.pool.fetchrow(
+            f"""WITH last AS (
+                   SELECT max(finished_at) AS at FROM kavach.trainings
+                   WHERE service = $1 AND outcome <> 'failed')
+               SELECT last.at AS last, live.checked, live.error AS live,
+                 (SELECT to_jsonb(t) FROM (SELECT id, trigger, asked_by, asked_at, started_at
+                      FROM kavach.trainings WHERE service = $1 AND finished_at IS NULL) t) AS open,
+                 (SELECT to_jsonb(r) FROM (SELECT name, purpose, family, started_at
+                      FROM kavach.runs WHERE finished_at IS NULL AND purpose <> 'collection'
+                      ORDER BY started_at DESC LIMIT 1) r) AS held_by,
+                 (SELECT to_jsonb(r) FROM (SELECT name, family, started_at
+                      FROM kavach.runs WHERE finished_at IS NULL AND purpose = 'collection'
+                      ORDER BY started_at DESC LIMIT 1) r) AS collecting,
+                 (SELECT count(*) FROM kavach.windows w LEFT JOIN kavach.runs r ON r.id = w.run_id
+                  WHERE w.service = $1 AND {TRAINABLE}
+                    AND (last.at IS NULL OR w.ended_at > last.at)) AS new,
+                 (SELECT (settings->>'promised_mae')::float8 FROM kavach.models
+                  WHERE service = $1 AND kind = 'forecast' AND state = 'champion') AS promised
+               FROM last CROSS JOIN LATERAL (
+                   SELECT count(*) AS checked, avg(abs(f.actual - f.predicted))::float8 AS error
+                   FROM kavach.forecasts f JOIN kavach.models m ON m.id = f.model_id
+                   WHERE f.service = $1 AND m.state = 'champion' AND f.actual IS NOT NULL
+                     AND f.made_at > now() - interval '30 minutes') live""",  # noqa: S608
+            service,
+        )
+        hours = None
+        if row["last"]:
+            hours = (datetime.now(UTC) - row["last"]).total_seconds() / 3600
+        live = row["live"] if row["checked"] >= learning.CHECKED else None
+        due = learning.reason_to_train(row["new"], hours, live, row["promised"])
+        found = row["open"]
+        if found and found["started_at"]:
+            state = "training"
+        elif row["held_by"]:
+            state = "waiting_for_measurement"  # the trainer does nothing while anything is measured
+        elif found:
+            state = "asked"
+        elif due:
+            state = "due"
+        elif row["new"] < learning.FEWEST:
+            state = "not_enough_data"
+        else:
+            state = "up_to_date"
+        return {
+            "state": state,
+            "next": due,
+            "held_by": row["held_by"],
+            "collecting": row["collecting"],
+            "open": found,
+            "last": row["last"],
+            "hours_since": hours,
+            "new_windows": row["new"],
+            "live_error": live,
+            "promised_error": row["promised"],
+            "rule": {
+                "fewest": learning.FEWEST,
+                "enough_new": learning.ENOUGH_NEW,
+                "every_hours": learning.EVERY_HOURS,
+                "degraded": learning.DEGRADED,
+                "checked": learning.CHECKED,
+            },
+        }
 
     async def runs(self, purpose: str | None, limit: int) -> list[dict]:
         return await self._all(

@@ -13,6 +13,8 @@ laptop's own PostgreSQL also serves other projects.
 - It runs in Docker: as a StatefulSet with its own volume in the cluster, and from `docker-compose.yml`
   (port 5433) for development.
 - pgAdmin is optional: `docker compose --profile tools up -d`. No program connects to it or waits for it.
+  *Amended 22 December 2026:* pgAdmin was removed. Looking at the data is done with `psql` in the container, and
+  staff see payments, the ledger, the audit log and reconciliations in the website.
 
 **Alternatives.** A second server would isolate load as well, at about 100 MB more memory on a laptop that
 has little. Processor time of PostgreSQL is therefore shared, and recorded.

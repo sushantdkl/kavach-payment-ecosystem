@@ -11,6 +11,7 @@ study        forecasting, headroom and retraining compared on the collected tele
 tune         finds the best target for the HPA, on plans that are not used again
 compare      static pods, the tuned HPA and Kavach on the same plans, in random order
 components   Kavach with every kind of headroom, on two of those plans
+demo         Kavach in ACTIVE mode on one service for one plan: a check that it really scales
 
 Settings are read from the environment: DATABASE_URL, DISK, and for each command see below.
 """
@@ -22,7 +23,9 @@ import os
 import random
 import signal
 import sys
+import traceback
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 
 from kavach_ai.infrastructure import logs
@@ -76,15 +79,21 @@ async def soak(lab: Lab) -> None:
 
 
 async def costs(lab: Lab) -> None:
-    await capacity.costs(lab, "backend-auth", {"login": 8, "logout": 6, "other": 30})
-    await capacity.costs(lab, "backend-payments", {"pay": 6, "other": 25})
+    # Passwords and PINs are hashed, so these actions need low rates to stay below saturation.
+    auth = {"login": 3, "logout": 6, "other": 30}
+    payments = {"pay": 3, "transfer": 3, "ask": 15, "other": 25}
+    async with lab.hold("costs"):
+        await capacity.costs(lab, "backend-auth", auth)
+        await capacity.costs(lab, "backend-payments", payments)
 
 
 async def measure(lab: Lab) -> None:
-    for service in services():
-        key = service.upper().replace("-", "_")
-        steps = [float(s) for s in os.environ[f"STEPS_{key}"].split(",")]
-        await capacity.one_pod(lab, service, steps, float(os.environ[f"OBJECTIVE_{key}"]))
+    async with lab.hold("capacity"):
+        for service in services():
+            key = service.upper().replace("-", "_")
+            steps = [float(s) for s in os.environ[f"STEPS_{key}"].split(",")]
+            objective = float(os.environ[f"OBJECTIVE_{key}"])
+            await capacity.one_pod(lab, service, steps, objective)
 
 
 async def start(lab: Lab) -> None:
@@ -105,23 +114,24 @@ async def collect(lab: Lab) -> None:
     strategy = os.environ.get("STRATEGY", "hpa-300")
     for service in SERVICES:
         await lab.strategy(service, strategy, LARGEST)
-    for block in range(1, blocks + 1):
-        order = random.Random(f"block-{block}").sample(FAMILIES, len(FAMILIES))
-        for family in order:
-            name = f"collect-{block:03d}-{family}"
-            plans = {
-                s: (make(family, 1000 * block + i, seconds), rates[s])
-                for i, s in enumerate(SERVICES)
-            }
-            # The marks of attack-like parts must fit both services, so they share one seed.
-            if plans[SERVICES[0]][0].abnormal:
-                plans = {s: (make(family, 1000 * block, seconds), rates[s]) for s in SERVICES}
-            before = await lab.attempts(name)
-            for attempt in range(len(before) + 1, 4):
-                if any(before.values()):
-                    break
-                if (await lab.run(f"{name}-{attempt}", "collection", strategy, plans))["valid"]:
-                    break
+    async with lab.hold("collect"):  # training waits, and idle minutes between runs are not data
+        for block in range(1, blocks + 1):
+            order = random.Random(f"block-{block}").sample(FAMILIES, len(FAMILIES))
+            for family in order:
+                name = f"collect-{block:03d}-{family}"
+                plans = {
+                    s: (make(family, 1000 * block + i, seconds), rates[s])
+                    for i, s in enumerate(SERVICES)
+                }
+                # The marks of attack-like parts must fit both services, so they share one seed.
+                if plans[SERVICES[0]][0].abnormal:
+                    plans = {s: (make(family, 1000 * block, seconds), rates[s]) for s in SERVICES}
+                before = await lab.attempts(name)
+                for attempt in range(len(before) + 1, 4):
+                    if any(before.values()):
+                        break
+                    if (await lab.run(f"{name}-{attempt}", "collection", strategy, plans))["valid"]:
+                        break
 
 
 async def one_by_one(
@@ -212,6 +222,31 @@ async def components(lab: Lab) -> None:
         )  # fmt: skip
 
 
+DEMO_SEED = 700_001  # used by no other command, so no tuned or judged plan is seen early
+
+
+async def demo(lab: Lab) -> None:
+    """Kavach in charge of one service for one plan, to see that it really creates pods and that
+    they become ready. A check, not a comparison: no `stage`, no protocol seed, never training
+    data, and no setting of Kavach is changed because of it. Then AFTER owns the pods again."""
+    service = os.environ.get("ONLY", "backend-payments")
+    plan = make(os.environ.get("FAMILY", "flash_crowd"), DEMO_SEED, protocol.SECONDS)
+    rate = await normal_rate(lab, service, protocol.SHARE)
+    async with lab.hold("demo"):
+        await lab.strategy(service, "static-1", LARGEST)
+        await lab.settle(service, 1)
+        try:
+            await lab.strategy(service, "kavach-full", LARGEST)
+            await asyncio.sleep(protocol.QUIET)
+            number = len(await lab.done("demo-")) + 1
+            found = await lab.run(
+                f"demo-{number}", "capacity", "kavach-full", {service: (plan, rate)}
+            )
+        finally:
+            await lab.strategy(service, os.environ.get("AFTER", "hpa-300"), LARGEST)
+    log.info("%s %s", service, found["result"].get(service))
+
+
 async def study(lab: Lab) -> None:
     """No load: only calculations on what `collect` recorded."""
     for service in SERVICES:
@@ -231,6 +266,7 @@ COMMANDS = {
     "tune": tune,
     "compare": compare,
     "components": components,
+    "demo": demo,
 }
 
 
@@ -244,18 +280,32 @@ async def run(commands: list[str]) -> None:
     async with Lab.kubernetes() as http:
         lab = Lab(pool, http, people, disk)
         await lab.close_interrupted()
-        log.info("preparing sandbox customers")
-        await people.prepare(disk / f"people-{len(people.everyone)}-created")
-        log.info("ready: %d sandbox customers", len(people.everyone))
-        sessions = asyncio.create_task(people.keep_signed_in())
-        try:
-            for command in commands:
-                await COMMANDS[command](lab)
-        finally:
-            sessions.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await sessions
+        # Sign-ins, top-ups and renewals of this client outside a planned run are not customers.
+        # Without this mark, 50 seconds of preparation were once stored as ordinary demand.
+        async with lab.hold("session"):
+            await session(lab, people, disk, commands)
     log.info("finished: %s", " ".join(commands))
+
+
+async def session(lab: Lab, people: People, disk: Path, commands: list[str]) -> None:
+    log.info("preparing sandbox customers")
+    await people.prepare(disk / f"people-{len(people.everyone)}-created")
+    log.info("ready: %d sandbox customers", len(people.everyone))
+    sessions = asyncio.create_task(people.keep_signed_in())
+    try:
+        for command in commands:
+            await COMMANDS[command](lab)
+    except Exception:
+        # Kubernetes keeps only the last log, so the reason is written to the disk too.
+        folder = disk / "crashes"
+        folder.mkdir(exist_ok=True)
+        name = f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}.txt"
+        (folder / name).write_text(traceback.format_exc())
+        raise
+    finally:
+        sessions.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await sessions
 
 
 if __name__ == "__main__":

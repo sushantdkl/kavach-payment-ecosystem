@@ -120,7 +120,7 @@ async function ServiceView({ service: s }: { service: Service }) {
               [
                 "Anomaly assessment",
                 w.anomaly == null
-                  ? "No detector score"
+                  ? "No score: no detector, or too little traffic"
                   : (w.unusual ? "Flagged" : "Unflagged") + " · " + figure(w.anomaly),
               ],
               ["Last decision", d ? words(d.action) + " · " + atSecond(d.at) : "None"],

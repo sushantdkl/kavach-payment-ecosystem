@@ -83,6 +83,7 @@ file is never edited later; a change is a new file.
 |---|---|
 | Start PostgreSQL for development | `npm run database:up` |
 | Save both databases of the cluster | `npm run cluster:backup` |
-| Look inside with a graphical tool, optional | `docker compose --profile tools up -d`, then http://localhost:5050 |
+| Look inside, development | `docker compose exec postgres psql -U kavach_owner kavach_pay_db` |
+| Look inside, cluster | `kubectl -n kavach-pay exec -it postgres-0 -- psql -U kavach_owner kavach_ai_db` |
 
-pgAdmin is never needed: no program connects to it.
+pgAdmin was removed on 22 December 2026 ([ADR 0010](../adr/0010-two-databases-in-docker.md)).

@@ -28,6 +28,7 @@ Every five seconds and for each service, one row in `kavach.windows`:
 | Runs that were not valid | Our own client or the measuring had a problem |
 | Windows of comparison and capacity runs | The final judge must never be a teacher |
 | Unusual windows in ordinary operation | An attack must not become the new normal |
+| Idle windows outside every run, in which nothing arrived | Silence is not demand. Counted, it would start trainings on nothing |
 | Examples that cross a gap | "12 windows ago" must always mean one minute ago |
 
 ## Splitting
@@ -37,6 +38,7 @@ Time decides, never chance. Whole runs stay together:
 `oldest 70% → training` · `next 15% → choosing settings` · `newest 15% → testing`
 
 Examples are built after splitting, inside one part, so no history or answer crosses a border. If a kind of demand
-is missing in one part, the model is not promoted, because it was not judged on it.
+has training examples in one part but none in another, the model is not promoted, because it was not judged on it.
+Families are counted on examples, not windows: a stretch too short for one example teaches and judges nothing.
 
 A random split would put neighbouring windows into training and test. The error would look small and mean nothing.

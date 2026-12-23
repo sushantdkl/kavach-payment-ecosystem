@@ -114,7 +114,7 @@ Paths without a folder are inside `docs/`, `backend/` or `ai/`.
 | Item | State | Evidence |
 |---|---|---|
 | Docker images build successfully | Done | Three images and experiments |
-| Docker Compose works | Done | PostgreSQL; pgAdmin only with a profile |
+| Docker Compose works | Done | PostgreSQL only; pgAdmin removed on 22 December |
 | Kubernetes cluster configured | Done | kind, cluster kavach-pay |
 | Frontend deployment working | Done | http://localhost:8080 |
 | Backend deployment working | Done | auth, payments, webhooks |

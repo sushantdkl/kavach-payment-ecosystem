@@ -4,3 +4,14 @@ nodes:
   - role: control-plane
     extraPortMappings:
       - { containerPort: 30080, hostPort: 8080, listenAddress: 127.0.0.1 }  # website
+    # One node has nobody to compete with. Without this, a pause of seconds restarts the part of
+    # Kubernetes that runs the HPA, which then does nothing for about half a minute.
+    kubeadmConfigPatches:
+      - |
+        kind: ClusterConfiguration
+        controllerManager:
+          extraArgs:
+            - { name: leader-elect, value: "false" }
+        scheduler:
+          extraArgs:
+            - { name: leader-elect, value: "false" }

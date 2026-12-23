@@ -1,0 +1,1793 @@
+[
+ {
+  "id": 1,
+  "service": "backend-auth",
+  "trigger": "first_model",
+  "asked_by": null,
+  "asked_at": "2026-12-15T09:38:05.193016+00:00",
+  "started_at": "2026-12-15T09:38:05.23057+00:00",
+  "finished_at": "2026-12-15T09:38:05.926015+00:00",
+  "outcome": "not_enough_data",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 144 to learn from, 130 to choose with"
+   },
+   "forecast": {
+    "not_enough": "examples: {'train': 120, 'validate': 126, 'test': 29}, at least 200 are needed in each part"
+   }
+  }
+ },
+ {
+  "id": 2,
+  "service": "backend-payments",
+  "trigger": "first_model",
+  "asked_by": null,
+  "asked_at": "2026-12-15T09:38:05.949528+00:00",
+  "started_at": "2026-12-15T09:38:05.957787+00:00",
+  "finished_at": "2026-12-15T09:38:06.027021+00:00",
+  "outcome": "not_enough_data",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 28 to learn from, 43 to choose with"
+   },
+   "forecast": {
+    "not_enough": "examples: {'train': 155, 'validate': 126, 'test': 29}, at least 200 are needed in each part"
+   }
+  }
+ },
+ {
+  "id": 3,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-15T12:11:56.829435+00:00",
+  "started_at": "2026-12-15T12:11:56.864769+00:00",
+  "finished_at": "2026-12-15T12:11:57.400654+00:00",
+  "outcome": "not_enough_data",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 161 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "not_enough": "examples: {'train': 983, 'validate': 322, 'test': 106}, at least 200 are needed in each part"
+   }
+  }
+ },
+ {
+  "id": 4,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-15T12:11:57.423889+00:00",
+  "started_at": "2026-12-15T12:11:57.428762+00:00",
+  "finished_at": "2026-12-15T12:11:57.681192+00:00",
+  "outcome": "not_enough_data",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 35 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "not_enough": "examples: {'train': 1018, 'validate': 322, 'test': 106}, at least 200 are needed in each part"
+   }
+  }
+ },
+ {
+  "id": 5,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-15T18:03:21.298469+00:00",
+  "started_at": "2026-12-15T18:03:21.35456+00:00",
+  "finished_at": "2026-12-15T18:03:22.224795+00:00",
+  "outcome": "not_enough_data",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 251 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "not_enough": "examples: {'train': 891, 'validate': 321, 'test': 1}, at least 200 are needed in each part"
+   }
+  }
+ },
+ {
+  "id": 6,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-15T18:03:22.255323+00:00",
+  "started_at": "2026-12-15T18:03:22.260291+00:00",
+  "finished_at": "2026-12-15T18:03:22.588224+00:00",
+  "outcome": "not_enough_data",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 246 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "not_enough": "examples: {'train': 891, 'validate': 321, 'test': 1}, at least 200 are needed in each part"
+   }
+  }
+ },
+ {
+  "id": 7,
+  "service": "backend-auth",
+  "trigger": "scheduled",
+  "asked_by": null,
+  "asked_at": "2026-12-16T02:19:48.452128+00:00",
+  "started_at": "2026-12-16T02:19:48.501184+00:00",
+  "finished_at": "2026-12-16T02:19:50.141978+00:00",
+  "outcome": "not_enough_data",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 251 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "not_enough": "examples: {'train': 1401, 'validate': 300, 'test': 199}, at least 200 are needed in each part"
+   }
+  }
+ },
+ {
+  "id": 8,
+  "service": "backend-payments",
+  "trigger": "scheduled",
+  "asked_by": null,
+  "asked_at": "2026-12-16T02:19:50.163055+00:00",
+  "started_at": "2026-12-16T02:19:50.168587+00:00",
+  "finished_at": "2026-12-16T02:20:14.767776+00:00",
+  "outcome": "not_enough_data",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 246 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "not_enough": "examples: {'train': 1400, 'validate': 258, 'test': 199}, at least 200 are needed in each part"
+   }
+  }
+ },
+ {
+  "id": 9,
+  "service": "backend-payments",
+  "trigger": "operator",
+  "asked_by": "27687dc8-4fc8-499b-8fa1-370ee12ae97e",
+  "asked_at": "2026-12-16T03:07:32.75581+00:00",
+  "started_at": "2026-12-16T03:08:17.301806+00:00",
+  "finished_at": "2026-12-16T03:08:24.971995+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 246 to learn from, 5 to choose with"
+   },
+   "forecast": {
+    "model": 1,
+    "against": [
+     "ewma: not_3_percent_better",
+     "ewma: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "xgboost"
+   }
+  }
+ },
+ {
+  "id": 10,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-16T07:59:01.300525+00:00",
+  "started_at": "2026-12-16T07:59:01.354017+00:00",
+  "finished_at": "2026-12-16T07:59:09.675831+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 257 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 2,
+    "against": [
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "xgboost"
+   }
+  }
+ },
+ {
+  "id": 11,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-16T08:47:12.420594+00:00",
+  "started_at": "2026-12-16T08:47:12.425634+00:00",
+  "finished_at": "2026-12-16T08:47:22.694664+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 253 to learn from, 22 to choose with"
+   },
+   "forecast": {
+    "model": 3,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 12,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-16T09:59:26.784553+00:00",
+  "started_at": "2026-12-16T09:59:26.788667+00:00",
+  "finished_at": "2026-12-16T09:59:36.506865+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 4,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 13,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-16T10:47:39.099085+00:00",
+  "started_at": "2026-12-16T10:47:39.118424+00:00",
+  "finished_at": "2026-12-16T10:47:46.693865+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 5,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 14,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-16T11:59:50.708454+00:00",
+  "started_at": "2026-12-16T11:59:50.713121+00:00",
+  "finished_at": "2026-12-16T12:00:01.63532+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 6,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 15,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-16T12:48:04.238808+00:00",
+  "started_at": "2026-12-16T12:48:04.244546+00:00",
+  "finished_at": "2026-12-16T12:48:12.939204+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 7,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 16,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-16T14:00:16.802467+00:00",
+  "started_at": "2026-12-16T14:00:16.8077+00:00",
+  "finished_at": "2026-12-16T14:00:29.018595+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 8,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 17,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-16T14:48:31.639743+00:00",
+  "started_at": "2026-12-16T14:48:31.644621+00:00",
+  "finished_at": "2026-12-16T14:48:41.088221+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 9,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 18,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-16T16:00:45.264931+00:00",
+  "started_at": "2026-12-16T16:00:45.269826+00:00",
+  "finished_at": "2026-12-16T16:01:01.474503+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 10,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 19,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-16T16:49:04.35431+00:00",
+  "started_at": "2026-12-16T16:49:04.362839+00:00",
+  "finished_at": "2026-12-16T16:49:19.604039+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 11,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 20,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-16T18:01:23.562332+00:00",
+  "started_at": "2026-12-16T18:01:23.567018+00:00",
+  "finished_at": "2026-12-16T18:01:40.924244+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 12,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 21,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-16T18:49:43.607913+00:00",
+  "started_at": "2026-12-16T18:49:43.61295+00:00",
+  "finished_at": "2026-12-16T18:49:55.272061+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 13,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 22,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-16T20:01:59.375322+00:00",
+  "started_at": "2026-12-16T20:01:59.385702+00:00",
+  "finished_at": "2026-12-16T20:02:16.488379+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 14,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 23,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-16T20:50:19.202871+00:00",
+  "started_at": "2026-12-16T20:50:19.207782+00:00",
+  "finished_at": "2026-12-16T20:50:31.783224+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 15,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 24,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-16T22:02:35.756728+00:00",
+  "started_at": "2026-12-16T22:02:35.789689+00:00",
+  "finished_at": "2026-12-16T22:02:54.567494+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 16,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 25,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-16T22:50:57.084807+00:00",
+  "started_at": "2026-12-16T22:50:57.08949+00:00",
+  "finished_at": "2026-12-16T22:51:10.318227+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 17,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 26,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-17T00:03:14.273431+00:00",
+  "started_at": "2026-12-17T00:03:14.277867+00:00",
+  "finished_at": "2026-12-17T00:03:33.756904+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 18,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 27,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-17T00:51:36.388463+00:00",
+  "started_at": "2026-12-17T00:51:36.393537+00:00",
+  "finished_at": "2026-12-17T00:51:50.339985+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 19,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 28,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-17T02:21:16.627682+00:00",
+  "started_at": "2026-12-17T02:21:16.652287+00:00",
+  "finished_at": "2026-12-17T02:21:46.436592+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 20,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 29,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-17T03:10:49.42649+00:00",
+  "started_at": "2026-12-17T03:10:49.459324+00:00",
+  "finished_at": "2026-12-17T03:11:09.36683+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 21,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 30,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-17T06:16:00.762719+00:00",
+  "started_at": "2026-12-17T06:16:00.779906+00:00",
+  "finished_at": "2026-12-17T06:16:32.079147+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 22,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 31,
+  "service": "backend-payments",
+  "trigger": "scheduled",
+  "asked_by": null,
+  "asked_at": "2026-12-17T13:59:31.180558+00:00",
+  "started_at": "2026-12-17T13:59:31.204725+00:00",
+  "finished_at": "2026-12-17T14:00:02.622293+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 23,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 32,
+  "service": "backend-auth",
+  "trigger": "scheduled",
+  "asked_by": null,
+  "asked_at": "2026-12-17T14:36:04.668115+00:00",
+  "started_at": "2026-12-17T14:36:04.70429+00:00",
+  "finished_at": "2026-12-17T14:36:45.455508+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 24,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 33,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-17T16:00:50.931106+00:00",
+  "started_at": "2026-12-17T16:00:50.98172+00:00",
+  "finished_at": "2026-12-17T16:01:13.412391+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 25,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 34,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-17T16:37:15.448004+00:00",
+  "started_at": "2026-12-17T16:37:15.474158+00:00",
+  "finished_at": "2026-12-17T16:37:43.395488+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 26,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 35,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-17T18:01:48.327307+00:00",
+  "started_at": "2026-12-17T18:01:48.353793+00:00",
+  "finished_at": "2026-12-17T18:02:12.091234+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 27,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 36,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-17T18:38:14.051649+00:00",
+  "started_at": "2026-12-17T18:38:14.056941+00:00",
+  "finished_at": "2026-12-17T18:38:42.492249+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 28,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 37,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-17T20:02:47.063899+00:00",
+  "started_at": "2026-12-17T20:02:47.078229+00:00",
+  "finished_at": "2026-12-17T20:03:09.134927+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 29,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 38,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-17T20:39:11.126973+00:00",
+  "started_at": "2026-12-17T20:39:11.133694+00:00",
+  "finished_at": "2026-12-17T20:39:38.132611+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 30,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 39,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-17T22:03:42.759823+00:00",
+  "started_at": "2026-12-17T22:03:42.765302+00:00",
+  "finished_at": "2026-12-17T22:04:02.40664+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 31,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 40,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-17T22:40:04.497503+00:00",
+  "started_at": "2026-12-17T22:40:04.508438+00:00",
+  "finished_at": "2026-12-17T22:40:32.11463+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 32,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 41,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-18T00:04:36.89955+00:00",
+  "started_at": "2026-12-18T00:04:36.905189+00:00",
+  "finished_at": "2026-12-18T00:04:57.282795+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 33,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 42,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-18T00:40:59.229975+00:00",
+  "started_at": "2026-12-18T00:40:59.233904+00:00",
+  "finished_at": "2026-12-18T00:41:27.37433+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 34,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 43,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-18T02:05:32.372249+00:00",
+  "started_at": "2026-12-18T02:05:32.390631+00:00",
+  "finished_at": "2026-12-18T02:05:59.971621+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 35,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 44,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-18T02:42:02.110559+00:00",
+  "started_at": "2026-12-18T02:42:02.139279+00:00",
+  "finished_at": "2026-12-18T02:42:33.166467+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 36,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 45,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-18T04:06:37.62384+00:00",
+  "started_at": "2026-12-18T04:06:37.646274+00:00",
+  "finished_at": "2026-12-18T04:06:59.749789+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 37,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 46,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-18T04:43:01.657323+00:00",
+  "started_at": "2026-12-18T04:43:01.676717+00:00",
+  "finished_at": "2026-12-18T04:43:43.825018+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 38,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 47,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-18T06:07:48.916987+00:00",
+  "started_at": "2026-12-18T06:07:48.933115+00:00",
+  "finished_at": "2026-12-18T06:08:25.79905+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 39,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 48,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-18T06:44:27.891479+00:00",
+  "started_at": "2026-12-18T06:44:27.900389+00:00",
+  "finished_at": "2026-12-18T06:45:04.934934+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 40,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 49,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-18T08:09:09.349036+00:00",
+  "started_at": "2026-12-18T08:09:09.360179+00:00",
+  "finished_at": "2026-12-18T08:09:37.22637+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 41,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 50,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-18T08:45:39.247141+00:00",
+  "started_at": "2026-12-18T08:45:39.251625+00:00",
+  "finished_at": "2026-12-18T08:46:14.704776+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 42,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 51,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-18T10:10:19.207872+00:00",
+  "started_at": "2026-12-18T10:10:19.227715+00:00",
+  "finished_at": "2026-12-18T10:10:45.568241+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 43,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 52,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-18T10:46:47.70618+00:00",
+  "started_at": "2026-12-18T10:46:47.711581+00:00",
+  "finished_at": "2026-12-18T10:47:23.945103+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 44,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 53,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-18T12:11:28.785035+00:00",
+  "started_at": "2026-12-18T12:11:28.79044+00:00",
+  "finished_at": "2026-12-18T12:11:55.401545+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 45,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 54,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-18T12:47:57.284647+00:00",
+  "started_at": "2026-12-18T12:47:57.289796+00:00",
+  "finished_at": "2026-12-18T12:48:34.273727+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 46,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 55,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-18T14:12:39.015605+00:00",
+  "started_at": "2026-12-18T14:12:39.023736+00:00",
+  "finished_at": "2026-12-18T14:13:07.34975+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 47,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 56,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-18T14:49:09.501854+00:00",
+  "started_at": "2026-12-18T14:49:09.55312+00:00",
+  "finished_at": "2026-12-18T15:30:36.666298+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 48,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 57,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-18T16:52:41.958299+00:00",
+  "started_at": "2026-12-18T16:52:41.969358+00:00",
+  "finished_at": "2026-12-18T16:53:20.134237+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 49,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 58,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-18T17:31:22.491828+00:00",
+  "started_at": "2026-12-18T17:31:22.497877+00:00",
+  "finished_at": "2026-12-18T17:32:03.257349+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 50,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 59,
+  "service": "backend-payments",
+  "trigger": "scheduled",
+  "asked_by": null,
+  "asked_at": "2026-12-19T04:36:47.446788+00:00",
+  "started_at": "2026-12-19T04:36:47.468323+00:00",
+  "finished_at": "2026-12-19T04:37:41.002724+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 51,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 60,
+  "service": "backend-auth",
+  "trigger": "scheduled",
+  "asked_by": null,
+  "asked_at": "2026-12-19T05:15:43.18974+00:00",
+  "started_at": "2026-12-19T05:15:43.210831+00:00",
+  "finished_at": "2026-12-19T05:16:34.443658+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 52,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 61,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-19T06:37:39.022232+00:00",
+  "started_at": "2026-12-19T06:37:39.09646+00:00",
+  "finished_at": "2026-12-19T06:38:18.88596+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 53,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 62,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-19T07:17:21.195086+00:00",
+  "started_at": "2026-12-19T07:17:21.206335+00:00",
+  "finished_at": "2026-12-19T07:18:17.6651+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 54,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 63,
+  "service": "backend-payments",
+  "trigger": "scheduled",
+  "asked_by": null,
+  "asked_at": "2026-12-19T12:38:54.712807+00:00",
+  "started_at": "2026-12-19T12:38:55.409646+00:00",
+  "finished_at": "2026-12-19T12:40:12.650648+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 55,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 64,
+  "service": "backend-auth",
+  "trigger": "scheduled",
+  "asked_by": null,
+  "asked_at": "2026-12-19T13:19:14.797137+00:00",
+  "started_at": "2026-12-19T13:19:14.816838+00:00",
+  "finished_at": "2026-12-19T13:20:18.883421+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 282 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 56,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 65,
+  "service": "backend-payments",
+  "trigger": "scheduled",
+  "asked_by": null,
+  "asked_at": "2026-12-20T01:42:22.975464+00:00",
+  "started_at": "2026-12-20T01:45:31.046878+00:00",
+  "finished_at": "2026-12-20T01:46:36.494273+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "not_enough": "normal windows: 275 to learn from, 0 to choose with"
+   },
+   "forecast": {
+    "model": 57,
+    "against": [
+     "last_value: not_3_percent_better",
+     "last_value: worse_on_organic",
+     "validate_lacks_day",
+     "validate_lacks_recurring",
+     "test_lacks_day",
+     "test_lacks_recurring"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 66,
+  "service": "backend-auth",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-22T02:02:53.585093+00:00",
+  "started_at": "2026-12-22T02:02:53.600481+00:00",
+  "finished_at": "2026-12-22T02:04:43.028932+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "model": 59,
+    "against": [],
+    "promoted": true,
+    "algorithm": "isolation_forest"
+   },
+   "forecast": {
+    "model": 58,
+    "against": [
+     "ewma: worse_on_day"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ },
+ {
+  "id": 67,
+  "service": "backend-payments",
+  "trigger": "enough_new_data",
+  "asked_by": null,
+  "asked_at": "2026-12-22T02:04:43.148542+00:00",
+  "started_at": "2026-12-22T02:04:43.152206+00:00",
+  "finished_at": "2026-12-22T02:06:33.012756+00:00",
+  "outcome": "kept",
+  "detail": {
+   "anomaly": {
+    "model": 61,
+    "against": [],
+    "promoted": true,
+    "algorithm": "robust_distance"
+   },
+   "forecast": {
+    "model": 60,
+    "against": [
+     "ewma: worse_on_attack_credentials",
+     "ewma: worse_on_day"
+    ],
+    "promoted": false,
+    "algorithm": "random_forest"
+   }
+  }
+ }
+]

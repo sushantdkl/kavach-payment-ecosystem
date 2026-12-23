@@ -17,6 +17,11 @@ WINDOW = """service, ended_at, seconds, arrivals, completed, refused, failed, lo
     endpoints, ready, starting, wanted, cpu, throttled, memory, db_wait_ms, lost, unread"""
 MODEL = """id, service, kind, algorithm, schema_version, horizon, trained_to, settings, metrics,
     file, sha256"""
+# Windows that may teach a model: complete, with a pod ready, and from a valid collection run or
+# from ordinary operation in which something arrived. An idle window outside every run holds no
+# demand; counting it would retrain on silence. Needs `windows w LEFT JOIN runs r`.
+TRAINABLE = """w.lost = 0 AND w.unread = 0 AND w.ready > 0
+    AND ((w.run_id IS NULL AND w.arrivals > 0) OR (r.purpose = 'collection' AND r.valid))"""
 
 
 async def _prepare(conn: asyncpg.Connection) -> None:
@@ -116,8 +121,7 @@ class Store:
             f"""SELECT {WINDOW.replace("service", "w.service")}, w.run_id, w.unusual, r.family,
                     r.started_at, r.plan->'abnormal' AS abnormal
                 FROM kavach.windows w LEFT JOIN kavach.runs r ON r.id = w.run_id
-                WHERE w.service = $1 AND w.lost = 0 AND w.unread = 0 AND w.ready > 0
-                  AND (w.run_id IS NULL OR (r.purpose = 'collection' AND r.valid))
+                WHERE w.service = $1 AND {TRAINABLE}
                 ORDER BY w.ended_at""",  # noqa: S608
             service,
         )
@@ -313,10 +317,9 @@ class Store:
 
     async def new_windows(self, service: str, since: datetime | None) -> int:
         return await self.pool.fetchval(
-            """SELECT count(*) FROM kavach.windows w LEFT JOIN kavach.runs r ON r.id = w.run_id
-               WHERE w.service = $1 AND w.lost = 0 AND w.unread = 0 AND w.ready > 0
-                 AND ($2::timestamptz IS NULL OR w.ended_at > $2)
-                 AND (w.run_id IS NULL OR (r.purpose = 'collection' AND r.valid))""",
+            f"""SELECT count(*) FROM kavach.windows w LEFT JOIN kavach.runs r ON r.id = w.run_id
+                WHERE w.service = $1 AND {TRAINABLE}
+                  AND ($2::timestamptz IS NULL OR w.ended_at > $2)""",  # noqa: S608
             service,
             since,
         )

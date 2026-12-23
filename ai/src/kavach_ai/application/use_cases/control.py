@@ -85,7 +85,7 @@ class Controller:
         self.distrusted = 0
         self.wanted: int | None = None
         self.change: Change | None = None
-        self.last_decision: int | None = None
+        self.applied: tuple[int, int] | None = None  # the last decision carried out: id, pods
         self.read_at: datetime | None = None  # the last successful reading
         self.read_clock = 0.0
         self.status: dict[str, float] = {}
@@ -321,9 +321,9 @@ class Controller:
             "predicted": predicted,
             "p95_ms": window.latency.percentiles[95] if window.latency else None,
         }
-        self.last_decision = await self._record(
-            now, settings, situation, shown, predicted, inputs, result
-        )
+        recorded = await self._record(now, settings, situation, shown, predicted, inputs, result)
+        if result == "applied":
+            self.applied = (recorded, decision.replicas)
         self.status = {
             "demand": window.load,
             "wanted": workload.wanted,
@@ -369,8 +369,12 @@ class Controller:
             if self.change:
                 await self._finish(now, workload, "superseded")
             known = {p.name for p in workload.pods if p.created_at < now - 1.5 * STEP}
+            # Only a change Kavach made names its decision. One made by the HPA or a person does
+            # not, even if a SHADOW decision had asked for the same.
+            ours = self.applied[0] if self.applied and self.applied[1] == workload.wanted else None
+            self.applied = None
             id_ = await self.store.add_scaling(
-                self.service, self.last_decision, now, self.wanted, workload.wanted
+                self.service, ours, now, self.wanted, workload.wanted
             )
             self.change, self.since_change = Change(id_, now, known, workload.wanted), 0
         self.wanted = workload.wanted

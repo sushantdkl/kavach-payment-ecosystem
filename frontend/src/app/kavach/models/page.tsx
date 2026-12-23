@@ -4,21 +4,15 @@ import { Table } from "@/components/ui/table";
 import { Tag, type Tone } from "@/components/ui/tag";
 import { ModelButtons } from "@/features/kavach/forms";
 import { nameOf, serviceName } from "@/features/kavach/parts";
+import { algorithm, objection, result, trainingNow } from "@/features/kavach/training";
 import { count, figure, onDayAtTime, words } from "@/lib/format";
 import { currentSession } from "@/lib/session";
 import { see } from "@/services/kavach-api";
-import type { Model, Training } from "@/types/kavach";
+import type { Model, Training, TrainingStatus } from "@/types/kavach";
 
 export const metadata: Metadata = { title: "Models" };
 
 const tones: Record<string, Tone> = { champion: "good", rejected: "bad", rolled_back: "bad", shadow: "warn" };
-const names: Record<string, string> = {
-  random_forest: "Random Forest",
-  xgboost: "XGBoost",
-  ewma: "EWMA",
-  isolation_forest: "Isolation Forest",
-};
-const algorithm = (a: string) => names[a] ?? words(a);
 
 /** Why a training could not produce a model, when that happened. */
 function shortfalls(t: Training): string {
@@ -31,6 +25,18 @@ function shortfalls(t: Training): string {
   return found.join(". ") || "–";
 }
 
+/** Says what the trainer is doing, or why it is not training. */
+function TrainingNow({ status }: { status: TrainingStatus }) {
+  const now = trainingNow(status);
+  return (
+    <Notice tone={now.tone}>
+      <p className="font-semibold">{now.title}</p>
+      <p className="mt-1 max-w-[75ch]">{now.detail}</p>
+      {now.health && <p className="mt-1 max-w-[75ch]">{now.health}</p>}
+    </Notice>
+  );
+}
+
 export default async function ModelsPage() {
   const me = await currentSession();
   const services = await Promise.all(
@@ -38,6 +44,7 @@ export default async function ModelsPage() {
       name,
       models: await see<Model[]>(`/v1/services/${name}/models?limit=20`),
       trainings: await see<Training[]>(`/v1/services/${name}/trainings?limit=10`),
+      status: await see<TrainingStatus>(`/v1/services/${name}/training-status`),
     })),
   );
   return (
@@ -46,7 +53,7 @@ export default async function ModelsPage() {
         Models
       </PageTitle>
       <div className="grid gap-10">
-        {services.map(({ name, models, trainings }) => {
+        {services.map(({ name, models, trainings, status }) => {
           if (!models.ok || !trainings.ok)
             return (
               <Notice key={name} tone="warn">
@@ -78,10 +85,15 @@ export default async function ModelsPage() {
                 </h3>
                 <p className="text-muted">
                   {trained?.finished_at
-                    ? "Last successful forecast training · " + onDayAtTime(trained.finished_at)
-                    : "No successful forecast training in the latest attempts."}
+                    ? "Last completed forecast training · " + onDayAtTime(trained.finished_at)
+                    : "No completed forecast training in the latest attempts."}
                 </p>
               </div>
+              {status.ok ? (
+                <TrainingNow status={status.data} />
+              ) : (
+                <Notice tone="warn">Training status unavailable. {status.message}</Notice>
+              )}
               <Panel title="Saved models" flush>
                 {models.data.length ? (
                   <Table
@@ -116,7 +128,7 @@ export default async function ModelsPage() {
                       {
                         name: "Why not used",
                         cell: (m) => (
-                          <span className="text-[13px]">{m.metrics.against?.map(words).join("; ") || "–"}</span>
+                          <span className="text-[13px]">{m.metrics.against?.map(objection).join("; ") || "–"}</span>
                         ),
                       },
                       { name: "Windows", right: true, cell: (m) => count(m.windows) },
@@ -158,7 +170,7 @@ export default async function ModelsPage() {
                       { name: "Why", cell: (t) => words(t.trigger) },
                       {
                         name: "Outcome",
-                        cell: (t) => (t.outcome ? words(t.outcome) : t.started_at ? "Running" : "Waiting"),
+                        cell: (t) => result(t.outcome, Boolean(t.started_at)),
                       },
                       {
                         name: "Details",

@@ -116,8 +116,8 @@ def usable(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 async def train_forecast(store: Store, learn: Learning, service: str, horizon: int) -> dict:
     parts = split(usable(await store.training_windows(service)))
-    missing = missing_families(parts)
     made = {name: examples(records, horizon) for name, records in parts.items()}
+    missing = missing_families(made)
     counts = {name: len(found) for name, found in made.items()}
     if min(counts.values(), default=0) < FEWEST_EXAMPLES:
         raise NotEnough(f"examples: {counts}, at least {FEWEST_EXAMPLES} are needed in each part")

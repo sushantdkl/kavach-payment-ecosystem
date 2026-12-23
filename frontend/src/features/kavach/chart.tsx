@@ -12,10 +12,12 @@ type Props = {
   limit?: { name: string; value: number };
   whole?: boolean; // things that cannot be halved, such as pods
   shaded?: { name: string; values: boolean[] };
+  about?: string; // what the measurement means and where it comes from
 };
 
 const colours = ["var(--color-series-1)", "var(--color-series-2)"];
-const HEIGHT = 220;
+const SMALL = 220;
+const LARGE = 380;
 const PAD = { top: 12, right: 12, bottom: 26, left: 46 };
 
 /** 1, 2 or 5 times a power of ten, so that the axis shows clean numbers. */
@@ -25,10 +27,12 @@ function step(most: number, whole?: boolean): number {
   return [1, 2, 5, 10].map((m) => m * power).find((s) => s >= raw) ?? raw;
 }
 
-export function Chart({ title, unit, times, series, limit, shaded, whole }: Props) {
+export function Chart({ title, unit, times, series, limit, shaded, whole, about }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [at, setAt] = useState<number | null>(null);
+  const [large, setLarge] = useState(false);
+  const HEIGHT = large ? LARGE : SMALL;
   const id = useId();
 
   useEffect(() => {
@@ -95,11 +99,21 @@ export function Chart({ title, unit, times, series, limit, shaded, whole }: Prop
   const measured = times.length > 1 && series.some((s) => s.values.some((v) => v !== null));
 
   return (
-    <figure className="min-w-0" aria-labelledby={id}>
+    <figure className={large ? "min-w-0 lg:col-span-2" : "min-w-0"} aria-labelledby={id}>
       <figcaption className="mb-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <span id={id}>
           <span className="font-semibold">{title}</span> <span className="text-[13px] text-muted">{unit}</span>
         </span>
+        <button
+          type="button"
+          onClick={() => setLarge(!large)}
+          aria-pressed={large}
+          className="order-last text-[13px] text-muted underline-offset-2 hover:text-text hover:underline focus-visible:underline"
+        >
+          {large ? "Reduce" : "Enlarge"}
+          <span className="sr-only"> {title}</span>
+        </button>
+        {about && <span className="w-full text-[13px] leading-snug text-muted">{about}</span>}
         {(series.length > 1 || shaded?.values.some(Boolean)) && (
           <span className="flex flex-wrap gap-4 text-[13px] text-muted">
             {series.length > 1 &&

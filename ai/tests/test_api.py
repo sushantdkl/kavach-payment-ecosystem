@@ -10,7 +10,15 @@ from kavach_ai.infrastructure.persistence.reports import Reports
 from kavach_ai.presentation.api import create_api
 
 TOKEN = "a token for tests only, long enough"
-READS = ("telemetry", "forecasts", "decisions", "decisions?changes=true", "scalings", "models")
+READS = (
+    "telemetry",
+    "forecasts",
+    "decisions",
+    "decisions?changes=true",
+    "scalings",
+    "models",
+    "training-status",
+)
 
 
 @pytest.fixture
@@ -40,6 +48,9 @@ async def test_empty_reports_are_empty_not_invented(api):
     for path in READS:
         assert (await api.get(f"/v1/services/pay/{path}")).status_code == 200, path
     assert (await api.get("/v1/services/pay/telemetry")).json()["points"] == []
+    status = (await api.get("/v1/services/pay/training-status")).json()
+    assert (status["state"], status["new_windows"], status["last"]) == ("not_enough_data", 0, None)
+    assert status["rule"]["fewest"] == 720
     assert (await api.get("/v1/services/other/models")).status_code == 404
     assert (await api.get("/v1/runs")).json() == (await api.get("/v1/events")).json() == []
 

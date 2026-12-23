@@ -10,6 +10,7 @@ from kavach_ai.application.ports import Pod, PodReading, Resources, Workload
 from kavach_ai.application.use_cases.control import Budget, Controller
 from kavach_ai.domain import features
 from kavach_ai.infrastructure.kubernetes.client import cores, read_pod
+from kavach_ai.infrastructure.persistence.reports import Reports
 from kavach_ai.infrastructure.telemetry.pods import PodTelemetry
 
 T0 = datetime(2026, 12, 15, 9, tzinfo=UTC)
@@ -98,6 +99,12 @@ async def test_shadow_decides_but_changes_nothing(db, store, capacity):
         ("scale_up_reactive", 4, "not_applied")
     }
     assert rows[0]["reasons"] == ["no_trusted_forecast", "demand"]
+    world.wanted = 4  # the HPA does what Kavach only recommended
+    world._pods()
+    await world.run(3)
+    change = await db.fetchrow("SELECT * FROM kavach.scalings")
+    assert (change["before"], change["after"], change["decision_id"]) == (1, 4, None)
+    assert all(c["outcome"] is None for c in await Reports(store.pool).changes("pay", 10))
 
 
 async def test_off_only_measures(db, store, capacity):
@@ -299,6 +306,7 @@ async def test_every_request_of_a_pod_is_counted_once():
                 (r.durations_ms, r.endpoints, r.lost, unread) if r else (None, None, None, unread)
             )
 
+        await telemetry.read("pay", ())  # reading began before the pod started
         pod.add(1, 2, 3, 4, 5)  # two pages
         assert await read() == ([1, 2, 3, 4, 5], {"GET /x": 5}, 0, 0)
         assert await read() == ([], {}, 0, 0)
@@ -312,6 +320,37 @@ async def test_every_request_of_a_pod_is_counted_once():
         assert await read() == ([7, 8], {"GET /x": 2}, 0, 0)
         await telemetry.read("pay", ())
         assert telemetry._seen == {}
+
+
+async def test_the_past_of_a_pod_that_ran_before_reading_began_is_not_demand():
+    # On 22 Dec the controller restarted while a payments pod was serving. Its first read failed,
+    # and the next counted all 108,451 requests the pod had ever served as one window's.
+    old, later = FakePod(), FakePod()
+    pods = {"10.0.0.9": old, "10.0.0.8": later}
+    transport = httpx.MockTransport(lambda request: pods[request.url.host].answer(request))
+    async with httpx.AsyncClient(transport=transport) as http:
+        telemetry = PodTelemetry(http, "http://prometheus", "ns")
+        first = Pod("pay-1", "10.0.0.9", True, T0, T0)
+        second = Pod("pay-2", "10.0.0.8", True, T0, T0)
+
+        async def read(*place):
+            readings, unread = await telemetry.read("pay", place)
+            return {r.pod: (r.durations_ms, r.endpoints, r.lost) for r in readings}, unread
+
+        old.add(*range(1, 11))  # served before the controller started
+        old.up = False
+        assert await read(first) == ({}, 1)
+        old.up = True
+        # Now we know where it stands, but not what it served in this window: incomplete.
+        assert await read(first) == ({"pay-1": ([], {}, 1)}, 0)
+        old.add(11, 12)
+        later.add(5, 6, 7)  # a pod that started after us: everything it served counts
+        assert await read(first, second) == (
+            {"pay-1": ([11, 12], {"GET /x": 2}, 0), "pay-2": ([5, 6, 7], {"GET /x": 3}, 0)},
+            0,
+        )
+        await read()
+        assert telemetry._seen == {} and telemetry._older == set()
 
 
 def test_reading_kubernetes_answers():

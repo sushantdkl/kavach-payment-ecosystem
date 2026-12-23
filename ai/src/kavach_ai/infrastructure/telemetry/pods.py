@@ -19,8 +19,16 @@ class PodTelemetry:
         self._http, self._prometheus, self._namespace = http, prometheus_url, namespace
         self._seen: dict[str, dict] = {}  # pod name -> last position
         self._missed: set[str] = set()  # pods that did not answer last time
+        # Pods that were running before we first read their service. Their counters hold their
+        # past, not the current window, until we know where they stand. A pod started later is
+        # new: everything it has served counts.
+        self._older: set[str] = set()
+        self._started: set[str] = set()  # services read at least once
 
     async def read(self, service: str, pods: tuple[Pod, ...]) -> tuple[list[PodReading], int]:
+        if service not in self._started:
+            self._started.add(service)
+            self._older |= {p.name for p in pods}
         asked = [p for p in pods if p.address and (p.ready or p.name in self._seen)]
         answers = await asyncio.gather(*(self._one(p) for p in asked), return_exceptions=True)
         readings = []
@@ -37,6 +45,7 @@ class PodTelemetry:
         names = {p.name for p in pods}
         for name in [n for n in self._seen if n.startswith(f"{service}-") and n not in names]:
             del self._seen[name]
+        self._older -= {n for n in self._older if n.startswith(f"{service}-") and n not in names}
         return readings, unread
 
     async def _one(self, pod: Pod) -> PodReading:
@@ -73,6 +82,12 @@ class PodTelemetry:
             "arrivals": body["arrivals"],
             "cpu_ms": body["cpu_ms"],
         }
+        if before is None and pod.name in self._older:
+            # First contact with a pod that ran before us: now we know where it stands. Its share
+            # of this window is unknown, so the window is marked incomplete instead of being
+            # given hours of past requests (once 108,451 of them, read as 20,000 per second).
+            self._older.discard(pod.name)
+            return PodReading(pod.name, {}, [], 0, 0, 0, lost=1)
         return PodReading(
             pod=pod.name,
             endpoints={

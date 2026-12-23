@@ -63,11 +63,13 @@ export type Telemetry = {
   step_seconds: number;
   points: {
     at: string;
-    demand: number;
-    rate: number;
-    completed: number;
-    refused: number;
-    failed: number;
+    // Request figures are null where every window of the interval was incomplete.
+    demand: number | null;
+    rate: number | null; // arrivals per second
+    completed_rate: number | null; // answers per second, averaged like `rate`
+    completed: number | null; // answers in the whole interval
+    refused: number | null;
+    failed: number | null;
     average_ms: number | null;
     p50_ms: number | null;
     p95_ms: number | null;
@@ -82,6 +84,8 @@ export type Telemetry = {
     anomaly: number | null;
     unusual: boolean;
     run_id: number | null;
+    planned: boolean; // scripted demand ran; a pause does not count
+    incomplete: number; // windows left out of the request figures
   }[];
 };
 
@@ -115,6 +119,21 @@ export type Training = {
   finished_at: string | null;
   outcome: string | null;
   detail: Record<string, unknown> | null;
+};
+
+/** What the trainer will do next and why: read from the database, by the trainer's own rule. */
+export type TrainingStatus = {
+  state: "training" | "waiting_for_measurement" | "asked" | "due" | "not_enough_data" | "up_to_date";
+  next: string | null; // the reason a training would start now, if nothing were being measured
+  held_by: { name: string; purpose: string; family: string; started_at: string } | null;
+  collecting: { name: string; family: string; started_at: string } | null;
+  open: { id: number; trigger: string; asked_by: string | null; asked_at: string; started_at: string | null } | null;
+  last: string | null;
+  hours_since: number | null;
+  new_windows: number;
+  live_error: number | null;
+  promised_error: number | null;
+  rule: { fewest: number; enough_new: number; every_hours: number; degraded: number; checked: number };
 };
 
 export type RunResult = {

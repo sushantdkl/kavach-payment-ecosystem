@@ -31,7 +31,7 @@ The model card describes the forecasting part of Kavach in the state it had on 1
 | Split | By time and by whole runs: 70% to learn, 15% to choose, 15% to judge |
 | Measures | MAE, RMSE, sMAPE, and the shortfall while demand rises |
 | Rule for use | At least 3% lower error than the model in use, better than the best simple rule, and no kind of demand made more than 5% worse |
-| Results | **Study pending.** Preliminary candidates failed the promotion gate on incomplete workload coverage. |
+| Results | Random Forest had 16.5% (sign-in) and 10.1% (payment) lower error than EWMA 20 seconds ahead, but was more than 5% worse on slow daily demand (and, for payments, on a credential attack), so the rule rejected both forecasts on 22 December 2026. Kavach scales on measured demand until a later training passes the same rule |
 | Human control | Off, Shadow and Active modes; return to the previous model with one action; every decision stored with its reasons |
 | Known risks | Learns from demand planned by the author; one computer; cannot foresee a burst before its first sign |
 | Safe failure | If the forecast is missing or has been wrong lately, Kavach ignores it and uses measured demand |
@@ -131,7 +131,7 @@ The design rests on ideas from queueing, control, statistics and bookkeeping. Th
 
 **Little's law.** The number of requests in a system equals the rate at which they arrive multiplied by the time each one stays (Little, 1961). If arrivals continue at the same rate while answers become slower, more and more requests are inside at once. This is why Kavach measures arrivals and not completions. A service that is overloaded completes fewer requests, so a controller that counts completions would see demand falling at the worst moment. The first study made this mistake.
 
-**The tail at scale.** In a system that answers many people, rare slowness becomes common experience (Dean & Barroso, 2013). The consequence here is the choice of objective: 95% of answers within 300 ms for the sign-in service and within 200 ms for the payment service, judged in windows of five seconds. It also explains why percentiles of several pods are never averaged. All individual durations are combined first, and the percentile is taken from the whole list.
+**The tail at scale.** In a system that answers many people, rare slowness becomes common experience (Dean & Barroso, 2013). The consequence here is the choice of objective: 95% of answers within 300 ms, judged in windows of five seconds. The payment service first had 200 ms. Since the PIN was added it hashes a secret in about a third of its requests, like the sign-in service, so it was given the same objective before any comparison run. It also explains why percentiles of several pods are never averaged. All individual durations are combined first, and the percentile is taken from the whole list.
 
 **Feedback control.** A controller that acts on old measurements tends to overshoot, and then to swing between too much and too little (Hellerstein et al., 2004). Forecasting shortens the effective delay, but it does not remove the danger. Kavach therefore adds pods at once and removes them slowly, one at a time, and only after the need has been lower for a whole minute.
 

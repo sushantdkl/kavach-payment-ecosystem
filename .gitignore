@@ -29,6 +29,9 @@ frontend/playwright-report/
 # Passwords of local sandbox accounts
 data/sandbox-accounts.json
 
+# Certificate and key of the HTTPS proxy for phone demonstrations (scripts/https-demo.mjs)
+data/tls/
+
 # Local editor and assistant settings
 .claude/
 

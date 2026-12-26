@@ -8,9 +8,9 @@ Updated 23 December 2026. Evidence for what is done is in the [system audit](SYS
 | # | Task | Why it matters | How | Time |
 |---|---|---|---|---|
 | R1 | ~~Offline study of the collection~~ **Done 22 December** | Random Forest beats the simple rules on average at every horizon but fails the per-kind rule at all but one ([training status](ML_TRAINING_STATUS.md#offline-study-of-the-collection)) | `start study` | 12 min |
-| R2 | Tuning of the HPA on tuning seeds (**15 of 24 runs valid; stopped 23 December, 01:48 UTC**) | Picks the HPA target that the final comparison uses, on other seeds | `start tune` again: 9 runs left | ~2 h |
-| R3 | Final comparison of strategies | The main result: Kavach against static and HPA on the final seeds | `start compare` | ~35 h |
-| R4 | Component study | Which part of Kavach (forecast, headroom, guard) makes the difference | `start components` | ~9 h |
+| R2 | Tuning of the HPA on tuning seeds (**15 of 24 runs valid**; on 23 December the watcher stopped two restarts because other programs were busy, runs 422 and 425 interrupted and not counted) | Picks the HPA target that the final comparison uses, on other seeds | `start tune` again, under the watcher, on mains with the laptop idle: 9 runs left | ~2 h |
+| R3 | Final comparison of strategies | The main result: Kavach against static and HPA on the final seeds | `start compare`, with the protocol's 5 blocks, **when the owner says** | ~35 h |
+| R4 | Component study | Which part of Kavach (forecast, headroom, guard) makes the difference | `start components`, 5 blocks, **when the owner says** | ~9 h |
 | R5 | Write the results, including the negative ones | A simple rule that wins is a result | from `start export` | – |
 
 R2 to R4 need a quiet laptop on mains power, like the collection.
@@ -45,7 +45,7 @@ None open. See the [API audit](API_AUDIT.md).
 
 | # | Task |
 |---|---|
-| U7 | Serve the website over HTTPS for phone demonstrations: phones open the camera only on HTTPS or `localhost` |
+| U7 | Serve the website over HTTPS for phone demonstrations: phones open the camera, and keep the secure sign-in cookies, only on HTTPS or `localhost`, and the cluster publishes the site on 127.0.0.1 only. A proxy is written (`npm run demo:https`, [script](../../scripts/https-demo.mjs)) but **not yet tried**: it serves the site to every device on the network, so it waits for the owner's go-ahead |
 | – | Screen reader, real phone, zoom and contrast checks ([interface audit](UI_UX_AUDIT.md#not-checked)) |
 
 ## Housekeeping
@@ -53,4 +53,4 @@ None open. See the [API audit](API_AUDIT.md).
 | # | Task |
 |---|---|
 | H1 | Commit the work of 22 December (nothing was committed by the audit) |
-| H2 | Close the thesis passages marked in the [revised review](../thesis/report/README.md) |
+| H2 | Close the thesis passages marked in the [revised review](../thesis/report/README.md). Done on 23 December: the objective (300 ms for both services), the forecast result and the table of missing results. Left: the measurement chapter still shows the values of 15 December, before the PIN; the costs and capacity of 20 December are in the database, but the pod-start and agreement checks of that day are still on the experiments disk and have to be exported first. The yellow passages are the author's. The Word file was not rebuilt |

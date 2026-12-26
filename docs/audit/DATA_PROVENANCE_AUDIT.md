@@ -229,6 +229,25 @@ counted as one of the three attempts; it is now `…-2-interrupted-419`. And its
 payment requests in the 2 windows ending at 01:48:45.7, had no run, so they counted as customers. They are now filed
 under run 419. No other window in the database was outside a run and had arrivals.
 
+On 23 December tuning was started twice more, under a watcher (below), and the watcher stopped it both times before a
+run finished. A stopped run is renamed `-interrupted-` and does not use up an attempt; its pauses (420–421, 423–424)
+closed with it, and no window outside a run had arrivals.
+
+| Time (UTC) | Event | Runs |
+|---|---|---|
+| 10:34:01–10:35:05 | `scripts/cluster.py` was run from outside this audit: the migration jobs again and a restart of all seven deployments. Images, settings, capacity values and models stayed the same | none running |
+| 13:01:35–13:01:50 | Defender security intelligence 1.467.120.0 → 1.467.135.0, installed on purpose before the start so that it could not land during a run (deviation 15) | none running |
+| 13:12:18–13:13:21 | Stopped by the watcher: a Next.js build of another project and a Claude session used 1.6–1.9 cores | 422 interrupted after 63 s |
+| 14:44:50–14:51:20 | Stopped by the watcher: Brave (up to 3.7 cores while the run was prepared), then Defender and others at 2.4–2.7 cores | 425 interrupted after 6½ min |
+| 15:30:23 | Unplugged; asleep from 15:30:32 to 17:30:38 | none running |
+
+The watcher reads, once a minute, the processor time of every program except Docker, WSL and the cluster from the
+Windows performance counters, so protected ones such as Defender count too. It starts the campaign after three minutes
+in a row under 0.8 cores on mains power, and stops it on mains loss, a restart of the deployments, more than 1.5 cores
+for two minutes, or more than 0.8 cores for five. Windows' own jobs (telemetry, Defender, services) pass 0.8 cores for
+one to four minutes several times an hour, as they did during all earlier runs. Its log is kept with the results
+([watcher log](../../data/results/logs/tune-watch-20261223.log)).
+
 ## How the data was made, plainly
 
 Every row is a measurement of the running platform. Scripted customers send real HTTP requests to the real services:

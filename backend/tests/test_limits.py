@@ -108,10 +108,13 @@ async def test_slow_request_is_cut_off(start, monkeypatch):
 
 
 async def test_only_the_whole_ledger_may_take_longer(start, monkeypatch):
-    api = await start(request_timeout_seconds=0.2)
+    # Registering and signing in hash with Argon2id, which took longer than a 0.2 s limit on a busy
+    # laptop and cut them off before the ledger was reached. So the limit is well above one hash,
+    # and the ledger check takes longer than the limit.
+    api = await start(request_timeout_seconds=2.0)
 
     async def slow(self, *_):
-        await asyncio.sleep(0.5)
+        await asyncio.sleep(2.5)
         raise forbidden("not_allowed", "You may not do this.")
 
     monkeypatch.setattr(Administration, "reconcile", slow)

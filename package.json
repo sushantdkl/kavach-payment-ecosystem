@@ -14,7 +14,8 @@
     "cluster:down": "python scripts/cluster.py down",
     "test:ai": "uv run --directory ai pytest -q",
     "database:up": "docker compose up -d --wait postgres",
-    "cluster:backup": "python scripts/cluster.py backup"
+    "cluster:backup": "python scripts/cluster.py backup",
+    "demo:https": "node scripts/https-demo.mjs"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

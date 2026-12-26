@@ -10,7 +10,7 @@
 | Capacity, pod start, agreement with Prometheus | Measured with MPIN, 20 December |
 | Training data | 104 valid collection runs, 20–22 December: 25,203 windows ([provenance](audit/DATA_PROVENANCE_AUDIT.md)) |
 | Offline studies | Done 22 December: forecasting at 5–60 s, headroom replay, retraining ([results](audit/ML_TRAINING_STATUS.md#offline-study-of-the-collection)) |
-| Tuning, comparison, components | Tuning resumed 23 December, 13:07 UTC, for the 9 runs left (15 of 24 valid before), and was stopped at 13:13 UTC because another project's build used about 5 cores (run 422 interrupted, not counted). It starts again by itself after 3 quiet minutes (other programs under 0.8 cores), not after 18:00 UTC, and takes about 2 hours. Until it ends: do not deploy, restart pods, run tests or open the website against the cluster. Comparison and components after it, by the frozen [protocol](experiments/protocol.md) |
+| Tuning, comparison, components | Tuning: 15 of 24 runs valid, 9 left (about 2 hours). On 23 December the watcher stopped two restarts because other programs were busy (runs 422 and 425 interrupted, not counted); it runs when the laptop is plugged in and idle. Comparison and components after it, with the protocol's 5 blocks, when the user says, by the frozen [protocol](experiments/protocol.md) |
 
 ## Journal
 
@@ -185,3 +185,24 @@ Other programs used about half a processor core during this time.
   them: `data/results/code/tune-resume-20261223-on-16a5784.patch`; it differs from the first only in the runner
   and its test.
 
+### 2026-12-23, tuning held up by a busy laptop
+
+- At 10:34 UTC `scripts/cluster.py` was run from outside this audit: all seven deployments restarted, with the same
+  images, settings, capacity values and models, and no traffic outside a run. The remaining tuning stays comparable.
+- Defender's pending security update was installed at 13:01 UTC, before the restart, so it could not land in a run.
+- Tuning now runs under a watcher that reads, once a minute, the processor time of every program outside Docker, WSL
+  and the cluster, and stops the campaign on mains loss, a redeploy, more than 1.5 cores for two minutes or more than
+  0.8 for five. It stopped both restarts: at 13:13 UTC (another project's build, run 422 after 63 s) and at 14:51
+  UTC (Brave, then Defender, run 425 after 6½ min). Both are renamed `-interrupted-`; neither uses up an attempt.
+  At 15:30 the laptop was unplugged and slept until 17:30. 15 of 24 tuning runs are valid; 9 are left.
+- The owner keeps the protocol's 5 blocks for the comparison and the component study (3 blocks, about 26 instead of
+  44 hours, were offered) and will say when they start.
+- Backend: `test_only_the_whole_ledger_may_take_longer` failed in 4 of 8 runs because registering and signing in
+  (two Argon2id hashes, 0.15 to 0.26 s each on this laptop) ran into its 0.2 s limit. The limit is now 2 s and the
+  slow ledger check takes 2.5 s: 5 of 5 passed, and it still fails when the ledger's exemption is switched off.
+- Interface (U7): `npm run demo:https` ([script](../scripts/https-demo.mjs)) serves the deployed site over HTTPS to
+  phones on the same network, with a self-signed certificate kept in `data/tls`. Written but not yet tried: it
+  exposes the site to the network, so it waits for the owner's go-ahead.
+- Thesis sources: the objective is 300 ms for both services (deviation 5), the forecast result is in the summary,
+  and the table of missing results is current. The measurement chapter still shows 15 December; the pod-start and
+  agreement checks of 20 December are on the experiments disk, which `export` does not copy yet.

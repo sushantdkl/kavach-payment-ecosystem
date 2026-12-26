@@ -350,12 +350,12 @@ One run proves nothing, and the figure is shown only to make clear what a traini
 
 !table pending | Results to be added | 30,44,26
 | Result | How it will be obtained | Expected effort |
-| Costs and capacity with the PIN | Steps 1 and 2 are repeated | Some hours |
-| Forecast error of five methods | Training on about 19 hours of recorded demand, judged once on unseen runs (H1) | **Pending** |
-| Best setting of the HPA | Four targets on separate demand | About 6 hours, **pending** |
+| Costs and capacity with the PIN | Steps 1 to 4 repeated on 20 December 2026 | Measured; still to be written into this chapter |
+| Forecast error of five methods | Trained on the collection of 20 to 22 December, 104 valid runs, judged once on unseen runs (H1) | Done 22 December: both forecasts rejected by the rule |
+| Best setting of the HPA | Four targets on separate demand | 15 of 24 runs valid, about 2 hours left |
 | Main comparison | Three strategies, five kinds of demand, five blocks, two services (H2) | About 35 hours, **pending** |
 | Contribution of each part | No, fixed and adaptive headroom; with and without the safeguard (H3) | About 9 hours, **pending** |
-| Effect of retraining | Replay of recorded data with and without renewal (H4) | **Pending** |
+| Effect of retraining | Replay of recorded data with and without renewal (H4) | Done 22 December: renewal better in all 8 blocks where it differed |
 
 ## Limitations and Summary
 

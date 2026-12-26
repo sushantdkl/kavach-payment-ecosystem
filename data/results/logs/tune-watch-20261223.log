@@ -1,0 +1,183 @@
+﻿13:08:02 watching from run 420; limit 0.8 cores; deadline 16:38 UTC; jobs now: ai-migrate backend-clean-up-29965157 backend-migrate campaign
+13:09:05 others 2.61 cores (grace) (Code 0.42, claude 0.39, System 0.37, msedgewebview2 0.31); job //1; campaign restarts 0
+13:10:07 others 1.36 cores (grace) (claude 0.40, MsMpEng 0.26, System 0.16, CefSharp.BrowserSubprocess 0.07); job //1; campaign restarts 0
+13:11:09 others 1.25 cores (grace) (claude 0.33, MsMpEng 0.17, System 0.15, Code 0.10); job //1; campaign restarts 0
+13:12:11 others 1.56 cores (MsMpEng 0.32, claude 0.28, svchost 0.18, System 0.15); job //1; campaign restarts 0
+13:13:13 others 1.91 cores (MsMpEng 0.52, node 0.36, System 0.23, claude 0.19); job //1; campaign restarts 0
+13:13:14 stopping the campaign: other programs used more than 0.8 cores for two minutes
+13:13:15   job.batch "campaign" deleted from kavach-pay namespace
+13:13:15 exit: laptop busy
+13:17:57 plan: wait for 10 quiet minutes (other programs under 0.8 cores, mains, no blocked programs), then start tune; at most 4 starts; none after 17:00 UTC
+13:19:00 waiting: others 3.25 cores (MsMpEng 0.83, node 0.36, msedge 0.34); not ready: open runs: ''; quiet minutes 0 of 10
+13:20:01 waiting: others 2.14 cores (node 0.36, System 0.35, msedge 0.31); not ready: open runs: ''; quiet minutes 0 of 10
+13:21:04 waiting: others 1.70 cores (MsMpEng 0.33, System 0.30, claude 0.25); not ready: open runs: ''; quiet minutes 0 of 10
+13:22:05 waiting: others 5.64 cores (node 3.23, MsMpEng 0.60, explorer 0.38); not ready: open runs: ''; quiet minutes 0 of 10
+13:23:06 waiting: others 2.24 cores (MsMpEng 0.70, Code 0.39, explorer 0.37); not ready: open runs: ''; quiet minutes 0 of 10
+13:24:11 waiting: others 3.07 cores (MsMpEng 1.78, claude 0.42, System 0.13); not ready: open runs: ''; quiet minutes 0 of 10
+13:25:12 waiting: others 4.54 cores (MsMpEng 2.17, claude 0.46, msedge 0.37); not ready: open runs: ''; quiet minutes 0 of 10
+13:26:13 waiting: others 2.73 cores (msedge 0.66, claude 0.45, MsMpEng 0.30); not ready: open runs: ''; quiet minutes 0 of 10
+13:27:14 waiting: others 3.60 cores (chrome 0.55, System 0.53, msedge 0.53); not ready: open runs: ''; quiet minutes 0 of 10
+13:28:17 waiting: others 3.68 cores (chrome 0.77, claude 0.48, svchost 0.47); not ready: open runs: ''; quiet minutes 0 of 10
+13:29:18 waiting: others 2.19 cores (chrome 0.37, MsMpEng 0.32, msedgewebview2 0.30); not ready: open runs: ''; quiet minutes 0 of 10
+13:30:19 waiting: others 2.70 cores (chrome 0.74, claude 0.67, MsMpEng 0.36); not ready: open runs: ''; quiet minutes 0 of 10
+13:31:20 waiting: others 2.46 cores (chrome 0.50, claude 0.44, System 0.35); not ready: open runs: ''; quiet minutes 0 of 10
+13:32:20 waiting: others 0.94 cores (System 0.18, chrome 0.16, MsMpEng 0.10); not ready: open runs: ''; quiet minutes 0 of 10
+13:33:21 waiting: others 1.30 cores (claude 0.31, MsMpEng 0.21, System 0.13); not ready: open runs: ''; quiet minutes 0 of 10
+13:34:22 waiting: others 1.03 cores (MsMpEng 0.24, Code 0.15, claude 0.15); not ready: open runs: ''; quiet minutes 0 of 10
+13:35:23 waiting: others 0.57 cores (MsMpEng 0.10, System 0.08, CefSharp.BrowserSubprocess 0.08); not ready: open runs: ''; quiet minutes 0 of 10
+13:36:24 waiting: others 0.69 cores (claude 0.17, MsMpEng 0.11, System 0.09); not ready: open runs: ''; quiet minutes 0 of 10
+13:37:27 waiting: others 0.99 cores (Code 0.25, MsMpEng 0.17, System 0.14); not ready: open runs: ''; quiet minutes 0 of 10
+13:38:28 waiting: others 1.12 cores (msedgewebview2 0.29, Code 0.21, System 0.15); not ready: open runs: ''; quiet minutes 0 of 10
+13:39:29 waiting: others 0.73 cores (Code 0.23, MsMpEng 0.10, System 0.08); not ready: open runs: ''; quiet minutes 0 of 10
+13:40:10 plan: wait for 10 quiet minutes (other programs under 0.8 cores, mains, no blocked programs), then start tune; at most 4 starts; none after 17:00 UTC
+13:41:11 waiting: others 0.61 cores (Code 0.15, MsMpEng 0.09, CefSharp.BrowserSubprocess 0.08); quiet minutes 1 of 10
+13:42:12 waiting: others 0.62 cores (MsMpEng 0.12, Code 0.09, CefSharp.BrowserSubprocess 0.08); quiet minutes 2 of 10
+13:43:13 waiting: others 0.80 cores (svchost 0.15, MsMpEng 0.14, System 0.11); quiet minutes 0 of 10
+13:44:14 waiting: others 0.58 cores (Code 0.09, MsMpEng 0.09, CefSharp.BrowserSubprocess 0.08); quiet minutes 1 of 10
+13:45:16 waiting: others 0.68 cores (CompatTelRunner 0.14, MsMpEng 0.09, CefSharp.BrowserSubprocess 0.08); quiet minutes 2 of 10
+13:46:18 waiting: others 2.83 cores (Code 1.03, CompatTelRunner 0.59, System 0.40); quiet minutes 0 of 10
+13:47:20 waiting: others 4.49 cores (MsMpEng 2.93, Code 0.98, System 0.16); quiet minutes 0 of 10
+13:48:23 waiting: others 6.79 cores (MsMpEng 4.88, Code 0.95, msedgewebview2 0.29); quiet minutes 0 of 10
+13:49:24 waiting: others 2.24 cores (MsMpEng 1.20, Code 0.42, System 0.11); quiet minutes 0 of 10
+13:50:25 waiting: others 0.71 cores (MsMpEng 0.11, svchost 0.09, System 0.08); quiet minutes 1 of 10
+13:51:26 waiting: others 0.50 cores (MsMpEng 0.10, CefSharp.BrowserSubprocess 0.08, Code 0.07); quiet minutes 2 of 10
+13:52:27 waiting: others 0.49 cores (MsMpEng 0.10, Code 0.10, CefSharp.BrowserSubprocess 0.08); quiet minutes 3 of 10
+13:53:29 waiting: others 0.50 cores (MsMpEng 0.09, CefSharp.BrowserSubprocess 0.07, Code 0.06); quiet minutes 4 of 10
+13:54:30 waiting: others 0.48 cores (MsMpEng 0.10, CefSharp.BrowserSubprocess 0.08, Code 0.07); quiet minutes 5 of 10
+13:55:31 waiting: others 0.93 cores (CompatTelRunner 0.27, MsMpEng 0.15, System 0.09); quiet minutes 0 of 10
+13:56:32 waiting: others 0.60 cores (MsMpEng 0.15, CefSharp.BrowserSubprocess 0.08, System 0.08); quiet minutes 1 of 10
+13:57:33 waiting: others 0.68 cores (svchost 0.14, MsMpEng 0.12, Code 0.09); quiet minutes 2 of 10
+13:58:34 waiting: others 1.09 cores (msedgewebview2 0.29, Code 0.14, System 0.13); quiet minutes 0 of 10
+13:59:35 waiting: others 0.57 cores (MsMpEng 0.10, Code 0.08, CefSharp.BrowserSubprocess 0.07); quiet minutes 1 of 10
+14:00:36 waiting: others 0.96 cores (CompatTelRunner 0.43, MsMpEng 0.09, Code 0.09); quiet minutes 0 of 10
+14:01:37 waiting: others 0.74 cores (MsMpEng 0.16, svchost 0.09, Code 0.08); quiet minutes 1 of 10
+14:02:39 waiting: others 0.53 cores (MsMpEng 0.10, Code 0.08, CefSharp.BrowserSubprocess 0.07); quiet minutes 2 of 10
+14:03:40 waiting: others 0.47 cores (MsMpEng 0.10, CefSharp.BrowserSubprocess 0.07, Code 0.07); quiet minutes 3 of 10
+14:04:41 waiting: others 0.78 cores (CompatTelRunner 0.20, MsMpEng 0.10, CefSharp.BrowserSubprocess 0.08); quiet minutes 4 of 10
+14:05:42 waiting: others 0.52 cores (MsMpEng 0.09, Code 0.08, CefSharp.BrowserSubprocess 0.07); quiet minutes 5 of 10
+14:06:43 waiting: others 0.46 cores (MsMpEng 0.09, Code 0.08, CefSharp.BrowserSubprocess 0.07); quiet minutes 6 of 10
+14:07:44 waiting: others 0.52 cores (MsMpEng 0.11, System 0.08, Code 0.07); quiet minutes 7 of 10
+14:08:45 waiting: others 0.87 cores (msedgewebview2 0.29, MsMpEng 0.10, Code 0.09); quiet minutes 0 of 10
+14:09:47 waiting: others 0.96 cores (CompatTelRunner 0.38, MsMpEng 0.10, CefSharp.BrowserSubprocess 0.08); quiet minutes 0 of 10
+14:10:48 waiting: others 0.48 cores (MsMpEng 0.10, Code 0.07, CefSharp.BrowserSubprocess 0.07); quiet minutes 1 of 10
+14:11:49 waiting: others 0.87 cores (CompatTelRunner 0.34, MsMpEng 0.10, CefSharp.BrowserSubprocess 0.09); quiet minutes 0 of 10
+14:12:50 waiting: others 0.61 cores (svchost 0.14, MsMpEng 0.09, CefSharp.BrowserSubprocess 0.07); quiet minutes 1 of 10
+14:13:52 waiting: others 0.78 cores (CompatTelRunner 0.22, MsMpEng 0.11, Code 0.08); quiet minutes 2 of 10
+14:14:53 waiting: others 0.59 cores (MsMpEng 0.11, CefSharp.BrowserSubprocess 0.08, Code 0.08); quiet minutes 3 of 10
+14:15:56 waiting: others 0.77 cores (CompatTelRunner 0.27, MsMpEng 0.12, Code 0.08); quiet minutes 4 of 10
+14:16:57 waiting: others 0.48 cores (MsMpEng 0.10, CefSharp.BrowserSubprocess 0.09, Code 0.06); quiet minutes 5 of 10
+14:17:58 waiting: others 0.51 cores (MsMpEng 0.10, Code 0.08, CefSharp.BrowserSubprocess 0.07); quiet minutes 6 of 10
+14:18:59 waiting: others 0.88 cores (msedgewebview2 0.29, MsMpEng 0.10, System 0.08); quiet minutes 0 of 10
+14:20:00 waiting: others 0.54 cores (Code 0.09, MsMpEng 0.09, CefSharp.BrowserSubprocess 0.08); quiet minutes 1 of 10
+14:21:01 waiting: others 0.91 cores (MsMpEng 0.15, Code 0.11, CompatTelRunner 0.11); quiet minutes 0 of 10
+14:22:02 waiting: others 0.84 cores (svchost 0.39, MsMpEng 0.10, Code 0.07); quiet minutes 0 of 10
+14:23:03 waiting: others 1.50 cores (svchost 1.05, MsMpEng 0.09, Code 0.09); quiet minutes 0 of 10
+14:24:05 waiting: others 1.37 cores (svchost 0.90, Code 0.10, MsMpEng 0.09); quiet minutes 0 of 10
+14:25:05 waiting: others 0.51 cores (MsMpEng 0.10, CefSharp.BrowserSubprocess 0.08, Code 0.07); quiet minutes 1 of 10
+14:26:08 waiting: others 1.13 cores (CompatTelRunner 0.39, MsMpEng 0.18, Code 0.11); quiet minutes 0 of 10
+14:27:09 waiting: others 0.53 cores (MsMpEng 0.10, Code 0.08, CefSharp.BrowserSubprocess 0.08); quiet minutes 1 of 10
+14:28:10 waiting: others 0.65 cores (svchost 0.14, MsMpEng 0.10, System 0.08); quiet minutes 2 of 10
+14:29:11 waiting: others 1.37 cores (msedgewebview2 0.31, Code 0.30, MsMpEng 0.24); quiet minutes 0 of 10
+14:30:12 waiting: others 0.86 cores (Code 0.24, MsMpEng 0.14, svchost 0.07); quiet minutes 0 of 10
+14:31:13 waiting: others 0.69 cores (Code 0.26, MsMpEng 0.11, CefSharp.BrowserSubprocess 0.07); quiet minutes 1 of 10
+14:32:14 waiting: others 0.89 cores (Code 0.32, MsMpEng 0.19, CefSharp.BrowserSubprocess 0.08); quiet minutes 0 of 10
+14:33:15 waiting: others 0.88 cores (Code 0.37, MsMpEng 0.09, CefSharp.BrowserSubprocess 0.08); quiet minutes 0 of 10
+14:34:16 waiting: others 0.79 cores (Code 0.26, MsMpEng 0.10, System 0.08); quiet minutes 1 of 10
+14:35:06 plan: wait for 3 quiet minutes (other programs under 0.8 cores, mains, no blocked programs), then start tune; stop on more than 1.5 cores for 2 minutes or 0.8 for 5; at most 6 starts; none after 18:00 UTC
+14:36:08 waiting: others 0.64 cores (Code 0.20, MsMpEng 0.11, System 0.08); quiet minutes 1 of 3
+14:37:09 waiting: others 0.75 cores (Code 0.15, MsMpEng 0.12, System 0.09); quiet minutes 2 of 3
+14:38:10 waiting: others 0.62 cores (MsMpEng 0.09, Code 0.09, System 0.08); quiet minutes 3 of 3
+14:38:10 starting the campaign (start 1 of at most 6)
+14:38:31   sha256:9ee029a8952b811beeeafea56fc67c908695d30149bb20090df70b9c025734aa
+14:38:33   Image: "kavach-pay/experiments:0.2.0" with ID "sha256:9ee029a8952b811beeeafea56fc67c908695d30149bb20090df70b9c025734aa" not yet present on node "kavach-pay-control-plane", loading...
+14:39:26   serviceaccount/experiments unchanged
+14:39:26   role.rbac.authorization.k8s.io/experiments unchanged
+14:39:26   rolebinding.rbac.authorization.k8s.io/experiments unchanged
+14:39:26   persistentvolumeclaim/experiments unchanged
+14:39:27   job.batch/campaign created
+14:39:27   started; follow it with: python scripts/campaign.py logs
+14:40:33 others 2.85 cores (grace) (brave 0.58, System 0.52, Code 0.45, chrome 0.26); job //1; campaign restarts 0
+14:40:34 runs: 0 valid, 1 invalid, 0 open; last: 422 tune-backend-auth-01-ramp-hpa-250-2-interrupted-422 INVALID interrupted
+14:41:38 others 5.62 cores (grace) (brave 3.69, System 0.69, Memory Compression 0.32, MsMpEng 0.26); job //1; campaign restarts 0
+14:42:44 others 3.28 cores (grace) (brave 2.06, System 0.32, MsMpEng 0.23, Memory Compression 0.15); job //1; campaign restarts 0
+14:43:46 others 1.31 cores (brave 0.41, MsMpEng 0.15, System 0.13, Code 0.09); job //1; campaign restarts 0
+14:44:48 others 0.69 cores (brave 0.13, MsMpEng 0.10, CefSharp.BrowserSubprocess 0.08, System 0.08); job //1; campaign restarts 0
+14:45:50 others 0.68 cores (brave 0.14, MsMpEng 0.10, System 0.09, CefSharp.BrowserSubprocess 0.08); job //1; campaign restarts 0
+14:45:50 runs: 0 valid, 1 invalid, 1 open; last: 422 tune-backend-auth-01-ramp-hpa-250-2-interrupted-422 INVALID interrupted
+14:46:52 others 0.61 cores (brave 0.15, MsMpEng 0.11, System 0.08, CefSharp.BrowserSubprocess 0.08); job //1; campaign restarts 0
+14:47:54 others 1.13 cores (svchost 0.22, brave 0.16, System 0.15, MsMpEng 0.11); job //1; campaign restarts 0
+14:48:57 others 1.37 cores (msedgewebview2 0.33, brave 0.23, System 0.22, MsMpEng 0.13); job //1; campaign restarts 0
+14:50:03 others 2.38 cores (MsMpEng 0.49, claude 0.45, System 0.39, Code 0.27); job //1; campaign restarts 0
+14:51:11 others 2.71 cores (MsMpEng 0.91, System 0.52, Memory Compression 0.37, Code 0.13); job //1; campaign restarts 0
+14:51:12 stopping the campaign: other programs used more than 1.5 cores for two minutes
+14:51:13   job.batch "campaign" deleted from kavach-pay namespace
+14:51:13 the campaign was stopped (busy); waiting for quiet again
+14:52:14 waiting: others 0.53 cores (MsMpEng 0.09, System 0.08, CefSharp.BrowserSubprocess 0.08); not ready: running: brave; quiet minutes 0 of 3
+14:53:15 waiting: others 0.79 cores (Memory Compression 0.14, System 0.11, MsMpEng 0.10); not ready: running: brave; quiet minutes 0 of 3
+14:54:15 waiting: others 1.73 cores (brave 0.80, System 0.21, MsMpEng 0.14); not ready: running: brave; quiet minutes 0 of 3
+14:55:16 waiting: others 1.57 cores (brave 0.67, System 0.27, MsMpEng 0.10); not ready: running: brave; quiet minutes 0 of 3
+14:56:16 waiting: others 0.99 cores (brave 0.30, System 0.15, dwm 0.10); not ready: running: brave; quiet minutes 0 of 3
+14:57:17 waiting: others 1.47 cores (brave 0.62, System 0.29, MsMpEng 0.10); not ready: running: brave; quiet minutes 0 of 3
+14:58:18 waiting: others 1.76 cores (MsMpEng 0.56, brave 0.23, System 0.17); not ready: running: brave; quiet minutes 0 of 3
+14:59:21 waiting: others 4.34 cores (MsMpEng 2.05, IRD-Billing-Setup 0.81, System 0.30); not ready: running: brave; quiet minutes 0 of 3
+15:00:21 waiting: others 2.40 cores (IRD-Billing-Setup 0.71, MsMpEng 0.50, Code 0.19); not ready: running: brave; quiet minutes 0 of 3
+15:01:22 waiting: others 1.76 cores (MsMpEng 0.50, explorer 0.18, System 0.16); not ready: running: brave; quiet minutes 0 of 3
+15:02:22 waiting: others 1.10 cores (irdbilling-server 0.17, MsMpEng 0.16, brave 0.15); not ready: running: brave; quiet minutes 0 of 3
+15:03:23 waiting: others 1.80 cores (brave 0.90, System 0.18, Memory Compression 0.16); not ready: running: brave; quiet minutes 0 of 3
+15:04:23 waiting: others 1.06 cores (brave 0.51, System 0.10, MsMpEng 0.09); not ready: running: brave; quiet minutes 0 of 3
+15:05:24 waiting: others 0.87 cores (brave 0.36, MsMpEng 0.09, System 0.09); not ready: running: brave; quiet minutes 0 of 3
+15:06:24 waiting: others 0.62 cores (brave 0.14, MsMpEng 0.10, CefSharp.BrowserSubprocess 0.07); not ready: running: brave; quiet minutes 0 of 3
+15:07:25 waiting: others 1.99 cores (brave 1.02, System 0.23, MsMpEng 0.12); not ready: running: brave; quiet minutes 0 of 3
+15:08:25 waiting: others 2.30 cores (brave 0.70, msedgewebview2 0.37, System 0.24); not ready: running: brave; quiet minutes 0 of 3
+15:09:26 waiting: others 1.47 cores (brave 0.64, System 0.14, dwm 0.11); not ready: running: brave; quiet minutes 0 of 3
+15:10:26 waiting: others 1.35 cores (brave 0.61, System 0.12, dwm 0.10); not ready: running: brave; quiet minutes 0 of 3
+15:11:27 waiting: others 2.04 cores (brave 0.97, System 0.22, MsMpEng 0.12); not ready: running: brave; quiet minutes 0 of 3
+15:12:27 waiting: others 2.67 cores (WhatsApp.Root 0.53, brave 0.42, svchost 0.36); not ready: running: brave; quiet minutes 0 of 3
+15:13:28 waiting: others 2.16 cores (WhatsApp.Root 0.60, svchost 0.38, audiodg 0.23); not ready: running: brave; quiet minutes 0 of 3
+15:14:28 waiting: others 2.07 cores (WhatsApp.Root 0.63, svchost 0.33, audiodg 0.23); not ready: running: brave; quiet minutes 0 of 3
+15:15:30 waiting: others 2.01 cores (WhatsApp.Root 0.64, svchost 0.33, audiodg 0.23); not ready: running: brave; quiet minutes 0 of 3
+15:16:31 waiting: others 1.98 cores (WhatsApp.Root 0.64, svchost 0.32, audiodg 0.23); not ready: running: brave; quiet minutes 0 of 3
+15:17:31 waiting: others 2.04 cores (WhatsApp.Root 0.65, svchost 0.34, audiodg 0.23); not ready: running: brave; quiet minutes 0 of 3
+15:18:31 waiting: others 2.99 cores (WhatsApp.Root 0.69, msedgewebview2 0.39, svchost 0.38); not ready: running: brave; quiet minutes 0 of 3
+15:19:32 waiting: others 2.09 cores (WhatsApp.Root 0.66, svchost 0.34, audiodg 0.23); not ready: running: brave; quiet minutes 0 of 3
+15:20:32 waiting: others 2.00 cores (WhatsApp.Root 0.65, svchost 0.31, audiodg 0.23); not ready: running: brave; quiet minutes 0 of 3
+15:21:33 waiting: others 1.89 cores (WhatsApp.Root 0.65, svchost 0.29, audiodg 0.23); not ready: running: brave; quiet minutes 0 of 3
+15:22:33 waiting: others 2.06 cores (WhatsApp.Root 0.68, svchost 0.32, audiodg 0.23); not ready: running: brave; quiet minutes 0 of 3
+15:23:34 waiting: others 2.27 cores (WhatsApp.Root 0.62, svchost 0.50, audiodg 0.23); not ready: running: brave; quiet minutes 0 of 3
+15:24:34 waiting: others 1.93 cores (WhatsApp.Root 0.62, svchost 0.30, audiodg 0.23); not ready: running: brave; quiet minutes 0 of 3
+15:25:35 waiting: others 1.90 cores (WhatsApp.Root 0.59, svchost 0.32, audiodg 0.23); not ready: running: brave; quiet minutes 0 of 3
+15:26:35 waiting: others 2.07 cores (WhatsApp.Root 0.63, svchost 0.34, audiodg 0.23); not ready: running: brave; quiet minutes 0 of 3
+15:27:36 waiting: others 1.88 cores (WhatsApp.Root 0.62, svchost 0.31, audiodg 0.23); not ready: running: brave; quiet minutes 0 of 3
+15:28:36 waiting: others 2.57 cores (WhatsApp.Root 0.64, svchost 0.37, msedgewebview2 0.30); not ready: running: brave; quiet minutes 0 of 3
+15:29:37 waiting: others 2.12 cores (WhatsApp.Root 0.64, svchost 0.34, audiodg 0.23); not ready: running: brave; quiet minutes 0 of 3
+17:30:40 waiting: others 0.04 cores (svchost 0.01, System 0.00, WhatsApp.Root 0.00); not ready: power line Offline; quiet minutes 0 of 3
+17:31:45 waiting: others 8.11 cores (svchost 1.70, brave 1.47, System 0.88); not ready: power line Offline; quiet minutes 0 of 3
+17:32:46 waiting: others 2.78 cores (brave 1.47, System 0.27, MsMpEng 0.16); not ready: power line Offline; quiet minutes 0 of 3
+17:33:46 waiting: others 1.80 cores (brave 0.90, System 0.19, dwm 0.12); not ready: power line Offline; quiet minutes 0 of 3
+17:34:47 waiting: others 2.17 cores (brave 0.87, Code 0.35, System 0.29); not ready: power line Offline; quiet minutes 0 of 3
+17:35:47 waiting: others 2.06 cores (brave 1.02, System 0.24, dwm 0.13); not ready: power line Offline; quiet minutes 0 of 3
+17:36:48 waiting: others 1.56 cores (brave 0.71, System 0.21, dwm 0.12); not ready: power line Offline; quiet minutes 0 of 3
+17:37:48 waiting: others 1.63 cores (brave 0.78, System 0.19, MsMpEng 0.13); not ready: power line Offline; quiet minutes 0 of 3
+17:38:49 waiting: others 2.47 cores (brave 0.73, System 0.30, dwm 0.19); not ready: power line Offline; quiet minutes 0 of 3
+17:39:49 waiting: others 1.41 cores (msedgewebview2 0.35, System 0.20, MsMpEng 0.14); not ready: power line Offline; quiet minutes 0 of 3
+17:40:50 waiting: others 3.31 cores (msedgewebview2 1.41, System 0.91, Memory Compression 0.25); not ready: power line Offline; quiet minutes 0 of 3
+17:41:50 waiting: others 2.85 cores (WhatsApp.Root 0.71, System 0.38, Code 0.31); not ready: power line Offline; quiet minutes 0 of 3
+17:42:51 waiting: others 3.30 cores (claude 0.68, Code 0.63, System 0.47); not ready: power line Offline; quiet minutes 0 of 3
+17:43:52 waiting: others 3.88 cores (MsMpEng 1.08, claude 0.80, System 0.44); not ready: power line Offline; quiet minutes 0 of 3
+17:44:53 waiting: others 1.90 cores (explorer 1.02, System 0.17, MsMpEng 0.14); not ready: power line Offline; quiet minutes 0 of 3
+17:45:53 waiting: others 2.18 cores (explorer 1.11, System 0.18, brave 0.12); not ready: power line Offline; quiet minutes 0 of 3
+17:46:54 waiting: others 1.96 cores (explorer 1.14, System 0.12, Code 0.12); not ready: power line Offline; quiet minutes 0 of 3
+17:47:56 waiting: others 2.03 cores (explorer 1.12, System 0.14, dwm 0.12); not ready: power line Offline; quiet minutes 0 of 3
+17:48:57 waiting: others 1.96 cores (explorer 1.12, System 0.12, dwm 0.12); not ready: power line Offline; quiet minutes 0 of 3
+17:49:57 waiting: others 2.20 cores (explorer 1.11, System 0.16, MsMpEng 0.12); not ready: power line Offline; quiet minutes 0 of 3
+17:50:58 waiting: others 2.52 cores (explorer 1.13, msedgewebview2 0.29, System 0.20); not ready: power line Offline; quiet minutes 0 of 3
+17:51:58 waiting: others 1.94 cores (explorer 1.12, MsMpEng 0.12, dwm 0.12); not ready: power line Offline; quiet minutes 0 of 3
+17:52:59 waiting: others 1.91 cores (explorer 1.13, dwm 0.12, System 0.11); not ready: power line Offline; quiet minutes 0 of 3
+17:53:59 waiting: others 2.41 cores (explorer 1.16, MsMpEng 0.33, Code 0.19); not ready: power line Offline; quiet minutes 0 of 3
+17:55:00 waiting: others 4.35 cores (MsMpEng 2.08, explorer 1.35, dwm 0.17); not ready: power line Offline; quiet minutes 0 of 3
+17:56:00 waiting: others 4.72 cores (MsMpEng 2.21, explorer 1.35, dwm 0.22); not ready: power line Offline; quiet minutes 0 of 3
+17:57:01 waiting: others 4.26 cores (MsMpEng 1.99, explorer 1.31, dwm 0.21); not ready: power line Offline; quiet minutes 0 of 3
+17:58:02 waiting: others 4.14 cores (MsMpEng 1.78, explorer 1.30, dwm 0.21); not ready: power line Offline; quiet minutes 0 of 3
+17:59:02 waiting: others 4.19 cores (MsMpEng 2.01, explorer 1.31, dwm 0.21); not ready: power line Offline; quiet minutes 0 of 3
+18:00:03 waiting: others 4.50 cores (MsMpEng 2.16, explorer 1.39, dwm 0.22); not ready: power line Offline; quiet minutes 0 of 3
+18:00:03 exit: no 3 quiet minutes before 18:00 UTC
